@@ -11,9 +11,6 @@
     "noUncheckedIndexedAccess": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "paths": {
-      "helmet": ["./node_modules/helmet/index.d.mts"]
-    },
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "types": ["node", "vitest/globals"]
