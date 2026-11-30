@@ -155,8 +155,9 @@ export default function Login({
 
         <SocialAuthButtons
           label="Social login options"
-          excludeProviders={["microsoft", "github"]}
+          excludeProviders={["microsoft", "github", "apple"]}
           centered
+          wideButton
           authPage="login"
         />
 
