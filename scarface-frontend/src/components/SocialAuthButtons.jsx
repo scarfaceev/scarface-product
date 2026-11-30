@@ -16,6 +16,7 @@ export default function SocialAuthButtons({
   label = "Social sign-in options",
   excludeProviders = [],
   centered = false,
+  wideButton = false,
   authPage = "login",
   linking = false,
 }) {
@@ -25,7 +26,7 @@ export default function SocialAuthButtons({
   return (
     <div className="sev-social-section" aria-label={label}>
       <div className="sev-social-divider"><span>Or continue with</span></div>
-      <div className={`sev-social-buttons${centered ? " sev-social-buttons-centered" : ""}`}>
+      <div className={`sev-social-buttons${centered ? " sev-social-buttons-centered" : ""}${wideButton ? " sev-social-buttons-wide" : ""}`}>
         {visibleProviders.map((provider) => (
           <form
             key={provider.id}

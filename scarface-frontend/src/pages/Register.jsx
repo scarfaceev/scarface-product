@@ -300,8 +300,9 @@ export default function Register({
 
         <SocialAuthButtons
           label="Social registration options"
-          excludeProviders={["microsoft", "github"]}
+          excludeProviders={["microsoft", "github", "apple"]}
           centered
+          wideButton
           authPage="register"
         />
 

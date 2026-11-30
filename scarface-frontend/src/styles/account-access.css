@@ -545,6 +545,27 @@ body:has(.sev-account-page) {
   width: 74px;
 }
 
+.sev-social-buttons-wide .sev-social-form {
+  width: 100%;
+}
+
+.sev-social-buttons-wide .sev-social-button {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-radius: 9px;
+}
+
+.sev-social-buttons-wide .sev-social-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.sev-social-buttons-wide .sev-social-label {
+  display: inline;
+}
+
 .sev-social-form {
   display: flex;
   min-width: 0;
