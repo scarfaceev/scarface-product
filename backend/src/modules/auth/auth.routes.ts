@@ -9,6 +9,7 @@ import { prisma } from "../../database/prisma.js";
 import { createEmailProvider } from "../notifications/email-provider.js";
 import { logger } from "../../config/logger.js";
 import { AppError } from "../../utils/app-error.js";
+import { isTrustedOrigin } from "../../utils/trusted-origin.js";
 import {
   completeProfileSchema,
   loginSchema,
@@ -27,7 +28,6 @@ import { clearSession, createSession, getSessionUserId } from "./session.js";
 
 const providerSchema = z.enum(["google", "microsoft", "apple", "github"]);
 const OAUTH_COOKIE_TTL = 600;
-const allowedOrigins = new Set([env.FRONTEND_URL, ...env.CORS_ORIGINS]);
 
 function safeUser(user: {
   id: string;
@@ -50,7 +50,7 @@ function safeUser(user: {
 function requireTrustedOrigin(req: Request): void {
   const origin = req.get("origin");
   const fetchSite = req.get("sec-fetch-site");
-  if ((origin && !allowedOrigins.has(origin)) || (!origin && fetchSite === "cross-site")) {
+  if ((origin && !isTrustedOrigin(origin)) || (!origin && fetchSite === "cross-site")) {
     throw new AppError(403, "ORIGIN_NOT_ALLOWED", "This origin is not allowed.");
   }
 }
@@ -66,13 +66,19 @@ function requireTrustedOAuthInitiator(req: Request): void {
   let refererOrigin: string | null = null;
   if (referer) {
     try {
-      refererOrigin = new URL(referer).origin;
+      const refererUrl = new URL(referer);
+      if ((refererUrl.protocol !== "http:" && refererUrl.protocol !== "https:") ||
+        refererUrl.username ||
+        refererUrl.password) {
+        throw new Error("Invalid Referer URL.");
+      }
+      refererOrigin = refererUrl.origin;
     } catch {
       throw new AppError(403, "ORIGIN_NOT_ALLOWED", "This origin is not allowed.");
     }
   }
-  if ((origin && !allowedOrigins.has(origin)) ||
-    (refererOrigin && !allowedOrigins.has(refererOrigin)) ||
+  if ((origin && !isTrustedOrigin(origin)) ||
+    (refererOrigin && !isTrustedOrigin(refererOrigin)) ||
     (fetchSite === "cross-site" && !refererOrigin)) {
     throw new AppError(403, "ORIGIN_NOT_ALLOWED", "This origin is not allowed.");
   }

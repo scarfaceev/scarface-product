@@ -15,6 +15,7 @@ import { apiV1Router } from "./routes/api-v1.js";
 import { services as defaultServices } from "./services/container.js";
 import type { AppDependencies } from "./app-types.js";
 import { AppError } from "./utils/app-error.js";
+import { isTrustedOrigin } from "./utils/trusted-origin.js";
 import { openApiDocument } from "./openapi/document.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 
@@ -22,11 +23,10 @@ export function createApp(dependencies: AppDependencies = {}): Express {
   const services = dependencies.services ?? defaultServices;
   const databaseCheck = dependencies.checkDatabase ?? checkDatabase;
   const app = express();
-  const allowedOrigins = new Set([env.FRONTEND_URL, ...env.CORS_ORIGINS]);
   const corsMiddleware = cors({
     credentials: true,
     origin(origin, callback) {
-      if (!origin || allowedOrigins.has(origin)) {
+      if (!origin || isTrustedOrigin(origin)) {
         callback(null, true);
         return;
       }
