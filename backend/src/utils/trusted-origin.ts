@@ -1,42 +1,73 @@
+
 import { env } from "../config/env.js";
 
-const previewHostnamePattern = /^scarfaceev-frontend-[a-z0-9]+-scarface19\.vercel\.app$/;
+// Only ScarfaceEV's Vercel project deployment URLs are accepted.
+const previewHostnamePattern =
+  /^(?:scarfaceev-frontend|scarface-product)-[a-z0-9]+-scarface19\.vercel\.app$/;
 
 function parseOrigin(value: string): URL | null {
   try {
     const url = new URL(value);
-    if ((url.protocol !== "http:" && url.protocol !== "https:") ||
+
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
       !url.hostname ||
       url.username ||
       url.password ||
       url.pathname !== "/" ||
       url.search ||
-      url.hash) {
+      url.hash
+    ) {
       return null;
     }
+
     return url;
   } catch {
     return null;
   }
 }
 
-function configuredOriginMatches(origin: string, configuredOrigin: string): boolean {
+function configuredOriginMatches(
+  origin: string,
+  configuredOrigin: string,
+): boolean {
   const parsedOrigin = parseOrigin(origin);
   const parsedConfiguredOrigin = parseOrigin(configuredOrigin);
-  return parsedOrigin !== null &&
+
+  return (
+    parsedOrigin !== null &&
     parsedConfiguredOrigin !== null &&
     origin === parsedOrigin.origin &&
-    parsedOrigin.origin === parsedConfiguredOrigin.origin;
+    parsedOrigin.origin === parsedConfiguredOrigin.origin
+  );
 }
 
 export function isTrustedOrigin(origin: string): boolean {
   const parsedOrigin = parseOrigin(origin);
-  if (!parsedOrigin || origin !== parsedOrigin.origin) return false;
 
-  if (previewHostnamePattern.test(parsedOrigin.hostname)) {
-    return parsedOrigin.protocol === "https:" && parsedOrigin.port === "";
+  if (!parsedOrigin || origin !== parsedOrigin.origin) {
+    return false;
   }
 
-  return [env.FRONTEND_URL, ...env.CORS_ORIGINS]
-    .some((configuredOrigin) => configuredOriginMatches(origin, configuredOrigin));
+  // Automatically trust HTTPS deployments from our ScarfaceEV
+  // Vercel project, including deployments with changing IDs.
+  if (
+    parsedOrigin.protocol === "https:" &&
+    parsedOrigin.port === "" &&
+    previewHostnamePattern.test(parsedOrigin.hostname)
+  ) {
+    return true;
+  }
+
+  // Allow localhost only during local development/testing.
+  if (env.NODE_ENV !== "production" && 
+      ["localhost", "127.0.0.1"].includes(parsedOrigin.hostname)) {
+    return true;
+  }
+
+  // Production and explicitly configured development origins.
+  return [env.FRONTEND_URL, ...env.CORS_ORIGINS].some(
+    (configuredOrigin) =>
+      configuredOriginMatches(origin, configuredOrigin),
+  );
 }
