@@ -4,6 +4,10 @@ import { env } from "../config/env.js";
 // Only ScarfaceEV's Vercel project deployment URLs are accepted.
 const previewHostnamePattern =
   /^(?:scarfaceev-frontend|scarface-product)-[a-z0-9]+-scarface19\.vercel\.app$/;
+const productionFrontendOrigins = new Set([
+  "https://scarfaceev.com",
+  "https://www.scarfaceev.com",
+]);
 
 function parseOrigin(value: string): URL | null {
   try {
@@ -55,6 +59,13 @@ export function isTrustedOrigin(origin: string): boolean {
     parsedOrigin.protocol === "https:" &&
     parsedOrigin.port === "" &&
     previewHostnamePattern.test(parsedOrigin.hostname)
+  ) {
+    return true;
+  }
+
+  if (
+    env.NODE_ENV === "production" &&
+    productionFrontendOrigins.has(parsedOrigin.origin)
   ) {
     return true;
   }
