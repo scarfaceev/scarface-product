@@ -15,8 +15,6 @@ export default function Product3DViewer() {
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [selectedAngle, setSelectedAngle] = useState(null);
-  const [selection, setSelection] = useState(null);
   const [failedView, setFailedView] = useState(null);
   const dragStart = useRef(null);
   const resumeTimer = useRef(null);
@@ -26,35 +24,12 @@ export default function Product3DViewer() {
   const viewKey = `${model.id}-${viewIndex}`;
 
   useEffect(() => {
-    if (!autoRotating || selection) return undefined;
+    if (!autoRotating) return undefined;
     const timer = window.setInterval(() => {
       setViewIndex((index) => (index + 1) % model.views.length);
     }, ROTATION_INTERVAL);
     return () => window.clearInterval(timer);
-  }, [autoRotating, model.views.length, selection]);
-
-  useEffect(() => {
-    if (!selection) return undefined;
-    let elapsed = 0;
-    const cycleTransitions = model.views.length * 2;
-    const timer = window.setInterval(() => {
-      elapsed += 1;
-      setViewIndex((currentIndex) => {
-        if (elapsed <= cycleTransitions) {
-          return (currentIndex + 1) % model.views.length;
-        }
-        const distance = (selection.targetIndex - currentIndex + model.views.length) % model.views.length;
-        if (distance === 0) {
-          window.clearInterval(timer);
-          setSelection(null);
-          setSelectedAngle(selection.angle);
-          return currentIndex;
-        }
-        return (currentIndex + 1) % model.views.length;
-      });
-    }, ROTATION_INTERVAL);
-    return () => window.clearInterval(timer);
-  }, [selection, model.views.length]);
+  }, [autoRotating, model.views.length]);
 
   useEffect(() => {
     setFailedView(null);
@@ -81,8 +56,6 @@ export default function Product3DViewer() {
   };
 
   const selectView = (index) => {
-    setSelection(null);
-    setSelectedAngle(null);
     setViewIndex(index);
     registerInteraction();
   };
@@ -90,23 +63,17 @@ export default function Product3DViewer() {
   const selectAngle = (angle) => {
     const targetIndex = model.views.findIndex((item) => item.angle === angle);
     if (targetIndex < 0) return;
-    setSelection({
-      angle,
-      targetIndex,
-    });
-    setInteracting(false);
+    setViewIndex(targetIndex);
+    registerInteraction();
   };
 
   const moveView = (direction) => {
-    setSelection(null);
-    setSelectedAngle(null);
     setViewIndex((index) => (index + direction + model.views.length) % model.views.length);
     registerInteraction();
   };
 
   const togglePause = () => {
     window.clearTimeout(resumeTimer.current);
-    setSelection(null);
     setInteracting(false);
     setPaused((value) => !value);
   };
@@ -188,8 +155,8 @@ export default function Product3DViewer() {
                   <button
                     key={angle}
                     type="button"
-                    className={`angle-button${selectedAngle === angle ? " active" : ""}`}
-                    aria-pressed={selectedAngle === angle}
+                    className={`angle-button${view.angle === angle ? " active" : ""}`}
+                    aria-pressed={view.angle === angle}
                     disabled={!available}
                     onClick={() => selectAngle(angle)}
                   >
