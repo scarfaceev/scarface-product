@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/config/env.js", () => ({
   env: {
+    NODE_ENV: "production",
     FRONTEND_URL: "https://scarfaceev-frontend.vercel.app",
     CORS_ORIGINS: ["https://admin.scarfaceev.example"],
   },
@@ -16,6 +17,13 @@ describe("isTrustedOrigin", () => {
 
   it("allows explicitly configured CORS origins", () => {
     expect(isTrustedOrigin("https://admin.scarfaceev.example")).toBe(true);
+  });
+
+  it.each([
+    "https://scarfaceev.com",
+    "https://www.scarfaceev.com",
+  ])("allows the production frontend origin %s", (origin) => {
+    expect(isTrustedOrigin(origin)).toBe(true);
   });
 
   it("allows ScarfaceEV Vercel Preview deployments", () => {

@@ -79,7 +79,10 @@ describe("OAuth callback routes", () => {
     );
     expect(oauthMocks.resolveOAuthUser).toHaveBeenCalledWith("google", profile, {});
     expect(database.authSession.create).toHaveBeenCalledOnce();
-    expect(String(callback.headers["set-cookie"])).toContain("scarface_session=");
+    const setCookies = callback.headers["set-cookie"];
+    const cookies = Array.isArray(setCookies) ? setCookies : setCookies ? [setCookies] : [];
+    const sessionCookie = cookies.find((cookie) => cookie.startsWith("scarface_session="));
+    expect(sessionCookie).toContain("Max-Age=432000");
   });
 
   it("registers a new Apple identity into profile-pending state", async () => {

@@ -43,7 +43,7 @@ const schema = z.object({
     .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean)),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   CRON_SECRET: z.string().default(""),
-  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(5),
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
   MICROSOFT_CLIENT_ID: z.string().optional().default(""),

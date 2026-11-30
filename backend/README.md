@@ -127,6 +127,7 @@ The build generates Prisma Client and compiles TypeScript without connecting to 
 Configure these Render environment variables:
 
 - `NODE_ENV=production`, `DATABASE_URL`, `FRONTEND_URL`, `BACKEND_URL`, and `TRUST_PROXY_HOPS=1`.
+- `SESSION_TTL_DAYS=5` for five-day database-backed login sessions.
 - `CORS_ORIGINS` as a comma-separated list of any additional exact frontend origins (no wildcard).
 - `CRON_SECRET` as a randomly generated value of at least 32 characters; production environment validation requires it.
 - For enquiry/password-reset email: `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY`, `EMAIL_FROM`, and `ENQUIRY_RECEIVER_EMAIL`.

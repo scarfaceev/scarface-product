@@ -11,6 +11,9 @@ const database = vi.hoisted(() => ({
 }));
 
 vi.mock("../src/database/prisma.js", () => ({ prisma: database }));
+vi.mock("../src/config/env.js", () => ({
+  env: { NODE_ENV: "production", SESSION_TTL_DAYS: 5 },
+}));
 
 import { clearSession, createSession, getSessionUserId } from "../src/modules/auth/session.js";
 
@@ -54,10 +57,15 @@ describe("database-backed auth sessions", () => {
     await createSession(request, response, "user-123");
 
     const cookieHeader = headers.get("Set-Cookie");
+    const expiresAt = database.authSession.create.mock.calls[0]?.[0].data.expiresAt as Date;
     expect(typeof cookieHeader).toBe("string");
     expect(cookieHeader).toContain("HttpOnly");
-    expect(cookieHeader).toContain("SameSite=Lax");
-    expect(cookieHeader).not.toContain("Secure");
+    expect(cookieHeader).toContain("Path=/");
+    expect(cookieHeader).toContain("Max-Age=432000");
+    expect(cookieHeader).toContain("SameSite=None");
+    expect(cookieHeader).toContain("Secure");
+    expect(expiresAt.getTime() - Date.now()).toBeGreaterThanOrEqual(5 * 24 * 60 * 60 * 1000 - 100);
+    expect(expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(5 * 24 * 60 * 60 * 1000);
     const token = (cookieHeader as string).match(/scarface_session=([^;]+)/)?.[1];
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(database.authSession.create).toHaveBeenCalledWith({
