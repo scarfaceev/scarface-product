@@ -131,6 +131,7 @@ Configure these Render environment variables:
 - `CORS_ORIGINS` as a comma-separated list of any additional exact frontend origins (no wildcard).
 - `CRON_SECRET` as a randomly generated value of at least 32 characters; production environment validation requires it.
 - For enquiry/password-reset email: `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY`, `EMAIL_FROM`, and `ENQUIRY_RECEIVER_EMAIL`.
+- For registered-user sheet sync: `GOOGLE_SHEETS_WEBHOOK_URL` (HTTPS Apps Script Web App URL) and `GOOGLE_SHEETS_SYNC_SECRET`. Keep both backend-only; registration continues if the sheet endpoint is unavailable.
 - Configure Google/Apple credentials if those login providers are enabled. Register callbacks using the Render backend origin: `${BACKEND_URL}/api/auth/oauth/<provider>/callback`.
 
 The repository retains an optional Vercel function adapter in [`api/[...path].ts`](./api/%5B...path%5D.ts) and [`vercel.json`](./vercel.json); Render uses [`src/server.ts`](./src/server.ts) instead. If using the Vercel adapter, its scheduled retry endpoint requires `CRON_SECRET`. Render's persistent worker retries notifications without relying on the Vercel cron.

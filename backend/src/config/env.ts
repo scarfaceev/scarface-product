@@ -46,6 +46,10 @@ const schema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(5),
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
+  GOOGLE_SHEETS_WEBHOOK_URL: z.string()
+    .refine((value) => !value || isHttpsUrl(value), "Must be an HTTPS URL.")
+    .default(""),
+  GOOGLE_SHEETS_SYNC_SECRET: z.string().default(""),
   MICROSOFT_CLIENT_ID: z.string().optional().default(""),
   MICROSOFT_CLIENT_SECRET: z.string().optional().default(""),
   MICROSOFT_TENANT_ID: z.string().min(1).default("consumers"),
@@ -91,6 +95,13 @@ const schema = z.object({
   if (value.EMAIL_PROVIDER === "resend") {
     if (!value.EMAIL_API_KEY) context.addIssue({ code: "custom", path: ["EMAIL_API_KEY"], message: "Required when EMAIL_PROVIDER=resend." });
     if (!value.EMAIL_FROM) context.addIssue({ code: "custom", path: ["EMAIL_FROM"], message: "Required when EMAIL_PROVIDER=resend." });
+  }
+  if (Boolean(value.GOOGLE_SHEETS_WEBHOOK_URL) !== Boolean(value.GOOGLE_SHEETS_SYNC_SECRET)) {
+    context.addIssue({
+      code: "custom",
+      path: ["GOOGLE_SHEETS_SYNC_SECRET"],
+      message: "Configure both Google Sheets sync settings together.",
+    });
   }
 });
 

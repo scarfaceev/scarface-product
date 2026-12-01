@@ -199,6 +199,36 @@ function createAuthRateLimit(limit: number, skipSuccessfulRequests = true) {
   });
 }
 
+async function syncRegistrationToGoogleSheets(registration: {
+  registeredAt: Date;
+  fullName: string;
+  phone: string;
+  email: string;
+}): Promise<void> {
+  if (!env.GOOGLE_SHEETS_WEBHOOK_URL || !env.GOOGLE_SHEETS_SYNC_SECRET) return;
+
+  try {
+    const response = await fetch(env.GOOGLE_SHEETS_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: env.GOOGLE_SHEETS_SYNC_SECRET,
+        registeredAt: registration.registeredAt.toISOString(),
+        fullName: registration.fullName,
+        phone: registration.phone,
+        email: registration.email,
+      }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) {
+      logger.warn({ status: response.status }, "Google Sheets registration sync returned an unsuccessful response.");
+    }
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    logger.warn({ errorName }, "Google Sheets registration sync failed.");
+  }
+}
+
 export function authRouter(): Router {
   const router = Router();
   const credentialRateLimit = createAuthRateLimit(10);
@@ -215,6 +245,12 @@ export function authRouter(): Router {
       data: { fullName: input.fullName, email: input.email, phone: input.phone ?? null, passwordHash },
     });
     await createSession(req, res, user.id);
+    await syncRegistrationToGoogleSheets({
+      registeredAt: user.createdAt,
+      fullName: input.fullName,
+      phone: input.phone,
+      email: input.email,
+    });
     res.status(201).json({ data: safeUser(user) });
   };
 

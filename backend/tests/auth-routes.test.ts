@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
+import { env } from "../src/config/env.js";
 
 const database = vi.hoisted(() => ({
   user: {
@@ -16,6 +17,9 @@ const database = vi.hoisted(() => ({
 const passwordHasher = vi.hoisted(() => ({
   hash: vi.fn(async (_password: string, _rounds: number) => "hashed-password"),
   compare: vi.fn(async (_password: string, _hash: string) => false),
+}));
+const googleSheetsWebhook = vi.hoisted(() => ({
+  post: vi.fn(),
 }));
 
 vi.mock("../src/database/prisma.js", () => ({ prisma: database, checkDatabase: vi.fn() }));
@@ -45,11 +49,19 @@ describe("authentication routes", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "";
+    googleSheetsWebhook.post.mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", googleSheetsWebhook.post);
     app = createApp({ checkDatabase: async () => undefined });
     database.user.findUnique.mockResolvedValue(null);
     database.user.create.mockResolvedValue(registeredUser);
     database.authSession.create.mockResolvedValue({});
     database.authSession.updateMany.mockResolvedValue({ count: 1 });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it.each([
@@ -97,7 +109,57 @@ describe("authentication routes", () => {
     expect(response.headers["set-cookie"]).toBeDefined();
   });
 
+  it("sends only the registration fields required by Google Sheets after creating the user", async () => {
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/test/exec";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "test-sync-secret";
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(201);
+    expect(database.user.create).toHaveBeenCalledOnce();
+    expect(googleSheetsWebhook.post).toHaveBeenCalledOnce();
+    const createOrder = database.user.create.mock.invocationCallOrder[0];
+    const webhookOrder = googleSheetsWebhook.post.mock.invocationCallOrder[0];
+    expect(createOrder).toBeDefined();
+    expect(webhookOrder).toBeDefined();
+    if (createOrder === undefined || webhookOrder === undefined) {
+      throw new Error("Expected user creation and webhook calls.");
+    }
+    expect(webhookOrder).toBeGreaterThan(createOrder);
+    const webhookCall = googleSheetsWebhook.post.mock.calls[0];
+    expect(webhookCall).toBeDefined();
+    if (!webhookCall) throw new Error("Expected a Google Sheets webhook call.");
+    const [url, options] = webhookCall;
+    expect(url).toBe("https://script.google.com/macros/s/test/exec");
+    expect(options).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: "test-sync-secret",
+        registeredAt: registeredUser.createdAt.toISOString(),
+        fullName: "Example Customer",
+        phone: "+1 555 123 4567",
+        email: "customer@gmail.com",
+      }),
+    });
+    expect(options.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("keeps registration successful when Google Sheets is unavailable", async () => {
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/test/exec";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "test-sync-secret";
+    googleSheetsWebhook.post.mockRejectedValue(new Error("network unavailable"));
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.email).toBe(registeredUser.email);
+    expect(googleSheetsWebhook.post).toHaveBeenCalledOnce();
+  });
+
   it("rejects duplicate email addresses", async () => {
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/test/exec";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "test-sync-secret";
     database.user.findUnique.mockResolvedValue(registeredUser);
 
     const response = await request(app).post("/api/auth/register").send(validRegistration);
@@ -105,6 +167,7 @@ describe("authentication routes", () => {
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe("EMAIL_EXISTS");
     expect(database.user.create).not.toHaveBeenCalled();
+    expect(googleSheetsWebhook.post).not.toHaveBeenCalled();
   });
 
   it("creates a session for valid credentials and returns a safe user", async () => {
