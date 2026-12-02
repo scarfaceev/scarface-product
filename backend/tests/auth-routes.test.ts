@@ -87,6 +87,10 @@ describe("authentication routes", () => {
     vi.unstubAllGlobals();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it.each([
     ["invalid email", { ...validRegistration, email: "not-an-email" }, "email"],
     ["missing required fields", {}, "fullName"],
@@ -218,6 +222,54 @@ describe("authentication routes", () => {
     expect(response.body.error.code).toBe("INVALID_EMAIL_VERIFICATION_TOKEN");
     expect(database.emailVerificationToken.updateMany).not.toHaveBeenCalled();
     expect(database.user.update).not.toHaveBeenCalled();
+  });
+
+  it("sends only the registration fields required by Google Sheets after creating the user", async () => {
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/test/exec";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "test-sync-secret";
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(201);
+    expect(database.user.create).toHaveBeenCalledOnce();
+    expect(googleSheetsWebhook.post).toHaveBeenCalledOnce();
+    const createOrder = database.user.create.mock.invocationCallOrder[0];
+    const webhookOrder = googleSheetsWebhook.post.mock.invocationCallOrder[0];
+    expect(createOrder).toBeDefined();
+    expect(webhookOrder).toBeDefined();
+    if (createOrder === undefined || webhookOrder === undefined) {
+      throw new Error("Expected user creation and webhook calls.");
+    }
+    expect(webhookOrder).toBeGreaterThan(createOrder);
+    const webhookCall = googleSheetsWebhook.post.mock.calls[0];
+    expect(webhookCall).toBeDefined();
+    if (!webhookCall) throw new Error("Expected a Google Sheets webhook call.");
+    const [url, options] = webhookCall;
+    expect(url).toBe("https://script.google.com/macros/s/test/exec");
+    expect(options).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: "test-sync-secret",
+        registeredAt: registeredUser.createdAt.toISOString(),
+        fullName: "Example Customer",
+        phone: "+1 555 123 4567",
+        email: "customer@gmail.com",
+      }),
+    });
+    expect(options.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("keeps registration successful when Google Sheets is unavailable", async () => {
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/test/exec";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "test-sync-secret";
+    googleSheetsWebhook.post.mockRejectedValue(new Error("network unavailable"));
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.email).toBe(registeredUser.email);
+    expect(googleSheetsWebhook.post).toHaveBeenCalledOnce();
   });
 
   it("sends only the registration fields required by Google Sheets after creating the user", async () => {
