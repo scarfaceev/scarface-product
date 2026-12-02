@@ -21,8 +21,14 @@ const oauthMocks = vi.hoisted(() => ({
   completeAuthorization: vi.fn(),
   callbackUri: vi.fn((provider: string) => `http://localhost:3001/api/auth/oauth/${provider}/callback`),
 }));
+const emailProvider = vi.hoisted(() => ({
+  create: vi.fn(),
+}));
 
 vi.mock("../src/database/prisma.js", () => ({ prisma: database, checkDatabase: vi.fn() }));
+vi.mock("../src/modules/notifications/email-provider.js", () => ({
+  createEmailProvider: emailProvider.create,
+}));
 vi.mock("../src/modules/auth/oauth.accounts.js", () => ({
   resolveOAuthUser: oauthMocks.resolveOAuthUser,
 }));
@@ -78,6 +84,7 @@ describe("OAuth callback routes", () => {
       null,
     );
     expect(oauthMocks.resolveOAuthUser).toHaveBeenCalledWith("google", profile, {});
+    expect(emailProvider.create).not.toHaveBeenCalled();
     expect(database.authSession.create).toHaveBeenCalledOnce();
     const setCookies = callback.headers["set-cookie"];
     const cookies = Array.isArray(setCookies) ? setCookies : setCookies ? [setCookies] : [];
