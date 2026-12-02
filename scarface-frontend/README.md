@@ -17,6 +17,8 @@ The backend runs separately from [../backend/](../backend/). All frontend API re
 
 For Vercel, configure the project root as `scarface-frontend`, build command as `npm run build`, and output directory as `dist`. The project builds multiple explicit HTML pages, so no SPA fallback rewrite is needed.
 
+The static sitemap and crawler rules live in `public/sitemap.xml` and `public/robots.txt`; Vite copies them to the deployment root as `/sitemap.xml` and `/robots.txt`. The sitemap lists the canonical homepage; the site’s other navigation destinations are sections on that same page.
+
 ## Where to change things
 
 | What | File |
