@@ -63,8 +63,9 @@ Swagger UI is available at `/api/docs` and the OpenAPI document at `/api/openapi
 | `POST` | `/api/v1/jobs/applications` | Submit a text-based job application as JSON. |
 | `GET` | `/api/v1/content/pages` | Paginated published CMS pages. |
 | `GET` | `/api/v1/content/pages/:slug` | Published page with ordered content sections. |
-| `POST` | `/api/auth/register` | Register with email/password and start a persistent session. |
+| `POST` | `/api/auth/register` | Register with email/password and send an email-verification link. |
 | `POST` | `/api/auth/login` | Authenticate with email/password. |
+| `GET` | `/api/auth/verify-email` | Verify an email address and redirect to the frontend home page. |
 | `GET` | `/api/auth/me` | Return the current authenticated profile. |
 | `POST` | `/api/auth/logout` | Revoke the current database-backed session. |
 | `POST` | `/api/auth/profile/complete` | Set the phone number for the signed-in user. |
@@ -78,7 +79,7 @@ The same auth router is also mounted at `/api/v1/auth`. Mutating auth requests v
 
 OAuth provider credentials are backend-only. `BACKEND_URL` must be the public backend origin. Register callbacks at `${BACKEND_URL}/api/auth/oauth/<provider>/callback` and configure the corresponding `*_CLIENT_ID` and `*_CLIENT_SECRET` values in the backend environment. Set frontend `VITE_API_BASE_URL` to that same public API origin and allow the frontend's exact origin in `FRONTEND_URL` or `CORS_ORIGINS`. Apple additionally requires `APPLE_TEAM_ID`, `APPLE_KEY_ID`, and `APPLE_PRIVATE_KEY`; store the private key in the deployment secret manager and encode line breaks as `\n` if needed. Microsoft defaults to the `consumers` tenant; set `MICROSOFT_TENANT_ID` for another tenant. A provider with missing credentials is unavailable and returns a configuration error rather than falling back to another authentication method.
 
-Password-reset email requires `EMAIL_PROVIDER=resend` and the existing Resend sender/API settings. Reset tokens are single-use, expire after 30 minutes, and are stored only as hashes. The reset email links to the frontend `reset-password.html` page. The API returns a generic acceptance response whether or not an account exists for the submitted email.
+Registration email verification and password-reset email require `EMAIL_PROVIDER=resend` and the existing Resend sender/API settings. Verification tokens are single-use, expire after 24 hours, and are stored only as hashes. A manual account cannot log in until the verification link is used; attempting login with the correct password while unverified sends a fresh link. Successful verification redirects directly to the configured frontend home page. Provider sign-in continues to trust the identity provider's verified-email claim and does not send a separate verification email. Password-reset tokens are single-use, expire after 30 minutes, and are stored only as hashes. The reset email links to the frontend `reset-password.html` page. The API returns a generic acceptance response whether or not an account exists for the submitted email.
 
 ## Environment
 
@@ -130,7 +131,7 @@ Configure these Render environment variables:
 - `SESSION_TTL_DAYS=5` for five-day database-backed login sessions.
 - `CORS_ORIGINS` as a comma-separated list of any additional exact frontend origins (no wildcard).
 - `CRON_SECRET` as a randomly generated value of at least 32 characters; production environment validation requires it.
-- For enquiry/password-reset email: `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY`, `EMAIL_FROM`, and `ENQUIRY_RECEIVER_EMAIL`.
+- For registration verification/password-reset email: `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY`, and `EMAIL_FROM`. Enquiry email additionally requires `ENQUIRY_RECEIVER_EMAIL`.
 - For registered-user sheet sync: `GOOGLE_SHEETS_WEBHOOK_URL` (HTTPS Apps Script Web App URL) and `GOOGLE_SHEETS_SYNC_SECRET`. Keep both backend-only; registration continues if the sheet endpoint is unavailable.
 - Configure Google/Apple credentials if those login providers are enabled. Register callbacks using the Render backend origin: `${BACKEND_URL}/api/auth/oauth/<provider>/callback`.
 

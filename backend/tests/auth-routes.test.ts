@@ -7,12 +7,20 @@ const database = vi.hoisted(() => ({
   user: {
     findUnique: vi.fn(),
     create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+  emailVerificationToken: {
+    create: vi.fn(),
+    findUnique: vi.fn(),
+    updateMany: vi.fn(),
   },
   authSession: {
     create: vi.fn(),
     findUnique: vi.fn(),
     updateMany: vi.fn(),
   },
+  $transaction: vi.fn(),
 }));
 const passwordHasher = vi.hoisted(() => ({
   hash: vi.fn(async (_password: string, _rounds: number) => "hashed-password"),
@@ -21,16 +29,24 @@ const passwordHasher = vi.hoisted(() => ({
 const googleSheetsWebhook = vi.hoisted(() => ({
   post: vi.fn(),
 }));
+const emailDelivery = vi.hoisted(() => ({
+  createEmailProvider: vi.fn(),
+  send: vi.fn(),
+}));
 
 vi.mock("../src/database/prisma.js", () => ({ prisma: database, checkDatabase: vi.fn() }));
 vi.mock("bcryptjs", () => ({
   default: passwordHasher,
+}));
+vi.mock("../src/modules/notifications/email-provider.js", () => ({
+  createEmailProvider: emailDelivery.createEmailProvider,
 }));
 
 const registeredUser = {
   id: "c6204c65-eec4-4fd8-9dd4-2feb8fb44885",
   fullName: "Example Customer",
   email: "customer@example.com",
+  emailVerifiedAt: null,
   phone: null,
   passwordHash: "hashed-password",
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -51,13 +67,24 @@ describe("authentication routes", () => {
     vi.clearAllMocks();
     env.GOOGLE_SHEETS_WEBHOOK_URL = "";
     env.GOOGLE_SHEETS_SYNC_SECRET = "";
+    emailDelivery.createEmailProvider.mockReturnValue({ send: emailDelivery.send });
+    emailDelivery.send.mockResolvedValue("email-id");
     googleSheetsWebhook.post.mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal("fetch", googleSheetsWebhook.post);
     app = createApp({ checkDatabase: async () => undefined });
     database.user.findUnique.mockResolvedValue(null);
     database.user.create.mockResolvedValue(registeredUser);
+    database.user.update.mockResolvedValue({ ...registeredUser, emailVerifiedAt: new Date() });
+    database.user.delete.mockResolvedValue(registeredUser);
+    database.emailVerificationToken.create.mockResolvedValue({});
+    database.emailVerificationToken.updateMany.mockResolvedValue({ count: 1 });
     database.authSession.create.mockResolvedValue({});
     database.authSession.updateMany.mockResolvedValue({ count: 1 });
+    database.$transaction.mockImplementation(async (callback) => callback(database));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   afterEach(() => {
@@ -100,13 +127,149 @@ describe("authentication routes", () => {
       data: {
         fullName: "Example Customer",
         email: "customer@gmail.com",
+        emailVerifiedAt: null,
         phone: "+1 555 123 4567",
         passwordHash: "hashed-password",
       },
     });
     expect(passwordHasher.hash).toHaveBeenCalledWith("SecurePass123!", 12);
     expect(response.body.data).not.toHaveProperty("passwordHash");
-    expect(response.headers["set-cookie"]).toBeDefined();
+    expect(response.body.data.emailVerificationRequired).toBe(true);
+    expect(database.emailVerificationToken.create).toHaveBeenCalledWith({
+      data: {
+        userId: registeredUser.id,
+        tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        expiresAt: expect.any(Date),
+      },
+    });
+    expect(emailDelivery.send).toHaveBeenCalledWith(expect.objectContaining({
+      to: "customer@gmail.com",
+      subject: "Verify your Scarface EV email address",
+      text: expect.stringContaining("/api/auth/verify-email?token="),
+    }));
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(database.authSession.create).not.toHaveBeenCalled();
+  });
+
+  it("does not create an account when verification email delivery is unavailable", async () => {
+    emailDelivery.createEmailProvider.mockReturnValue(null);
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(503);
+    expect(response.body.error.code).toBe("EMAIL_VERIFICATION_UNAVAILABLE");
+    expect(database.user.create).not.toHaveBeenCalled();
+  });
+
+  it("removes the unverified account when its verification email cannot be delivered", async () => {
+    emailDelivery.send.mockRejectedValue(new Error("delivery unavailable"));
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(503);
+    expect(response.body.error.code).toBe("EMAIL_VERIFICATION_UNAVAILABLE");
+    expect(database.user.delete).toHaveBeenCalledWith({ where: { id: registeredUser.id } });
+    expect(database.authSession.create).not.toHaveBeenCalled();
+  });
+
+  it("verifies the token on the backend and redirects directly to the configured frontend home page", async () => {
+    const registration = await request(app).post("/api/auth/register").send(validRegistration);
+    expect(registration.status).toBe(201);
+    const sentEmail = emailDelivery.send.mock.calls[0]?.[0];
+    if (!sentEmail) throw new Error("Expected a verification email.");
+    const verificationLink = sentEmail.text.slice(sentEmail.text.lastIndexOf(" ") + 1);
+    const token = new URL(verificationLink).searchParams.get("token");
+    if (!token) throw new Error("Expected the verification link to contain a token.");
+
+    database.emailVerificationToken.findUnique.mockResolvedValue({
+      id: "verification-token-id",
+      userId: registeredUser.id,
+      expiresAt: new Date(Date.now() + 60_000),
+      usedAt: null,
+    });
+    const response = await request(app).get("/api/auth/verify-email").query({ token });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe("http://localhost:5173/");
+    expect(database.emailVerificationToken.findUnique).toHaveBeenCalledWith({
+      where: { tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/) },
+      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+    });
+    expect(database.emailVerificationToken.updateMany).toHaveBeenCalledWith({
+      where: { id: "verification-token-id", usedAt: null, expiresAt: { gt: expect.any(Date) } },
+      data: { usedAt: expect.any(Date) },
+    });
+    expect(database.user.update).toHaveBeenCalledWith({
+      where: { id: registeredUser.id },
+      data: { emailVerifiedAt: expect.any(Date) },
+    });
+    expect(database.authSession.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects expired email verification tokens without verifying the user", async () => {
+    database.emailVerificationToken.findUnique.mockResolvedValue({
+      id: "verification-token-id",
+      userId: registeredUser.id,
+      expiresAt: new Date(0),
+      usedAt: null,
+    });
+
+    const response = await request(app)
+      .get("/api/auth/verify-email")
+      .query({ token: "a".repeat(43) });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("INVALID_EMAIL_VERIFICATION_TOKEN");
+    expect(database.emailVerificationToken.updateMany).not.toHaveBeenCalled();
+    expect(database.user.update).not.toHaveBeenCalled();
+  });
+
+  it("sends only the registration fields required by Google Sheets after creating the user", async () => {
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/test/exec";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "test-sync-secret";
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(201);
+    expect(database.user.create).toHaveBeenCalledOnce();
+    expect(googleSheetsWebhook.post).toHaveBeenCalledOnce();
+    const createOrder = database.user.create.mock.invocationCallOrder[0];
+    const webhookOrder = googleSheetsWebhook.post.mock.invocationCallOrder[0];
+    expect(createOrder).toBeDefined();
+    expect(webhookOrder).toBeDefined();
+    if (createOrder === undefined || webhookOrder === undefined) {
+      throw new Error("Expected user creation and webhook calls.");
+    }
+    expect(webhookOrder).toBeGreaterThan(createOrder);
+    const webhookCall = googleSheetsWebhook.post.mock.calls[0];
+    expect(webhookCall).toBeDefined();
+    if (!webhookCall) throw new Error("Expected a Google Sheets webhook call.");
+    const [url, options] = webhookCall;
+    expect(url).toBe("https://script.google.com/macros/s/test/exec");
+    expect(options).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: "test-sync-secret",
+        registeredAt: registeredUser.createdAt.toISOString(),
+        fullName: "Example Customer",
+        phone: "+1 555 123 4567",
+        email: "customer@gmail.com",
+      }),
+    });
+    expect(options.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("keeps registration successful when Google Sheets is unavailable", async () => {
+    env.GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/test/exec";
+    env.GOOGLE_SHEETS_SYNC_SECRET = "test-sync-secret";
+    googleSheetsWebhook.post.mockRejectedValue(new Error("network unavailable"));
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.email).toBe(registeredUser.email);
+    expect(googleSheetsWebhook.post).toHaveBeenCalledOnce();
   });
 
   it("sends only the registration fields required by Google Sheets after creating the user", async () => {
@@ -171,7 +334,7 @@ describe("authentication routes", () => {
   });
 
   it("creates a session for valid credentials and returns a safe user", async () => {
-    database.user.findUnique.mockResolvedValue(registeredUser);
+    database.user.findUnique.mockResolvedValue({ ...registeredUser, emailVerifiedAt: new Date() });
     passwordHasher.compare.mockResolvedValue(true);
 
     const response = await request(app)
@@ -183,6 +346,20 @@ describe("authentication routes", () => {
     expect(response.body.data).not.toHaveProperty("passwordHash");
     expect(database.authSession.create).toHaveBeenCalledOnce();
     expect(response.headers["set-cookie"]).toBeDefined();
+  });
+
+  it("does not create a session when a manual account has not verified its email", async () => {
+    database.user.findUnique.mockResolvedValue(registeredUser);
+    passwordHasher.compare.mockResolvedValue(true);
+
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "customer@example.com", password: "SecurePass123" });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe("EMAIL_NOT_VERIFIED");
+    expect(emailDelivery.send).toHaveBeenCalledOnce();
+    expect(database.authSession.create).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -212,14 +389,21 @@ describe("authentication routes", () => {
     };
     database.user.findUnique
       .mockResolvedValueOnce(null)
-      .mockResolvedValue(registeredUser);
-    database.authSession.findUnique
-      .mockResolvedValueOnce(validSession)
-      .mockResolvedValueOnce({ ...validSession, revokedAt: new Date() });
+      .mockResolvedValue({ ...registeredUser, emailVerifiedAt: new Date() });
+    passwordHasher.compare.mockResolvedValue(true);
+    database.authSession.findUnique.mockResolvedValue(validSession);
     const client = request.agent(app);
 
     const registration = await client.post("/api/auth/register").send(validRegistration);
     expect(registration.status).toBe(201);
+    expect(database.authSession.create).not.toHaveBeenCalled();
+
+    const login = await client.post("/api/auth/login").send({
+      email: "customer@example.com",
+      password: "SecurePass123",
+    });
+    expect(login.status).toBe(200);
+    expect(database.authSession.create).toHaveBeenCalledOnce();
 
     const currentUser = await client.get("/api/auth/me");
     expect(currentUser.status).toBe(200);

@@ -59,6 +59,7 @@ export default function Register({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [serverError, setServerError] = useState(() => oauthErrorMessage(window.location.search));
+  const [verificationSent, setVerificationSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const updateField = (event) => {
@@ -147,7 +148,7 @@ export default function Register({
           : payload?.error?.message || "Registration could not be completed.");
         return;
       }
-      window.location.href = homeHref;
+      setVerificationSent(true);
     } catch {
       setServerError("Unable to connect to the server. Please try again.");
     } finally {
@@ -294,8 +295,15 @@ export default function Register({
             {errors.termsAccepted && <span className="sev-account-error" id="sev-register-terms-error" role="alert">{errors.termsAccepted}</span>}
           </div>
 
-          <button className="sev-account-submit" type="submit" disabled={submitting}>{submitting ? "Creating account..." : "Create Account"}</button>
+          <button className="sev-account-submit" type="submit" disabled={submitting || verificationSent}>
+            {submitting ? "Creating account..." : verificationSent ? "Verification email sent" : "Create Account"}
+          </button>
           {serverError && <p className="sev-account-error" role="alert">{serverError}</p>}
+          {verificationSent && (
+            <p className="sev-account-success" role="status">
+              Check your inbox and click the verification link before logging in.
+            </p>
+          )}
         </form>
 
         <SocialAuthButtons

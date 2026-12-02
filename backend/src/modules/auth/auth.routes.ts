@@ -28,6 +28,7 @@ import { clearSession, createSession, getSessionUserId } from "./session.js";
 
 const providerSchema = z.enum(["google", "microsoft", "apple", "github"]);
 const OAUTH_COOKIE_TTL = 600;
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
 function safeUser(user: {
   id: string;
@@ -175,7 +176,7 @@ function appleProfileName(value: unknown): string | null {
   }
 }
 
-function hashResetToken(token: string): string {
+function hashAuthToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -187,6 +188,18 @@ function escapeHtml(value: string): string {
     "\"": "&quot;",
     "'": "&#39;",
   })[character] ?? character);
+}
+
+function emailVerificationMessage(email: string, token: string) {
+  const verificationUrl = new URL("/api/auth/verify-email", env.BACKEND_URL);
+  verificationUrl.searchParams.set("token", token);
+  const link = escapeHtml(verificationUrl.toString());
+  return {
+    to: email,
+    subject: "Verify your Scarface EV email address",
+    text: `Verify your email address to activate your Scarface EV account: ${verificationUrl}`,
+    html: `<p>Verify your email address to activate your Scarface EV account:</p><p><a href="${link}">Verify email address</a></p>`,
+  };
 }
 
 function createAuthRateLimit(limit: number, skipSuccessfulRequests = true) {
@@ -240,18 +253,43 @@ export function authRouter(): Router {
     const input = registerSchema.parse(req.body);
     const existing = await prisma.user.findUnique({ where: { email: input.email } });
     if (existing) throw new AppError(409, "EMAIL_EXISTS", "An account already exists with this email.");
+    const emailProvider = createEmailProvider();
+    if (!emailProvider) {
+      throw new AppError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
+    }
     const passwordHash = await bcrypt.hash(input.password, 12);
-    const user = await prisma.user.create({
-      data: { fullName: input.fullName, email: input.email, phone: input.phone ?? null, passwordHash },
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = hashAuthToken(token);
+    const expiresAt = new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS);
+    const user = await prisma.$transaction(async (transaction) => {
+      const createdUser = await transaction.user.create({
+        data: {
+          fullName: input.fullName,
+          email: input.email,
+          emailVerifiedAt: null,
+          phone: input.phone ?? null,
+          passwordHash,
+        },
+      });
+      await transaction.emailVerificationToken.create({
+        data: { userId: createdUser.id, tokenHash, expiresAt },
+      });
+      return createdUser;
     });
-    await createSession(req, res, user.id);
+    try {
+      await emailProvider.send(emailVerificationMessage(input.email, token));
+    } catch (error) {
+      logger.error({ err: error }, "Registration verification email could not be delivered.");
+      await prisma.user.delete({ where: { id: user.id } });
+      throw new AppError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "The verification email could not be sent. Please try again.");
+    }
     await syncRegistrationToGoogleSheets({
       registeredAt: user.createdAt,
       fullName: input.fullName,
       phone: input.phone,
       email: input.email,
     });
-    res.status(201).json({ data: safeUser(user) });
+    res.status(201).json({ data: { ...safeUser(user), emailVerificationRequired: true } });
   };
 
   const login: RequestHandler = async (req, res) => {
@@ -261,8 +299,63 @@ export function authRouter(): Router {
     if (!user?.passwordHash || !(await bcrypt.compare(input.password, user.passwordHash))) {
       throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     }
+    if (!user.emailVerifiedAt) {
+      const emailProvider = createEmailProvider();
+      if (!emailProvider) {
+        throw new AppError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
+      }
+      const token = randomBytes(32).toString("base64url");
+      const tokenHash = hashAuthToken(token);
+      const expiresAt = new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS);
+      await prisma.$transaction(async (transaction) => {
+        await transaction.emailVerificationToken.updateMany({
+          where: { userId: user.id, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        await transaction.emailVerificationToken.create({
+          data: { userId: user.id, tokenHash, expiresAt },
+        });
+      });
+      try {
+        await emailProvider.send(emailVerificationMessage(input.email, token));
+      } catch (error) {
+        logger.error({ err: error }, "Login verification email could not be delivered.");
+        await prisma.emailVerificationToken.updateMany({
+          where: { tokenHash, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        throw new AppError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "The verification email could not be sent. Please try again.");
+      }
+      throw new AppError(403, "EMAIL_NOT_VERIFIED", "Please verify your email using the link just sent before logging in.");
+    }
     await createSession(req, res, user.id);
     res.json({ data: safeUser(user) });
+  };
+
+  const verifyEmail: RequestHandler = async (req, res) => {
+    const input = z.object({ token: z.string().min(32).max(128) }).strict().parse(req.query);
+    const tokenHash = hashAuthToken(input.token);
+    await prisma.$transaction(async (transaction) => {
+      const token = await transaction.emailVerificationToken.findUnique({
+        where: { tokenHash },
+        select: { id: true, userId: true, expiresAt: true, usedAt: true },
+      });
+      if (!token || token.usedAt || token.expiresAt <= new Date()) {
+        throw new AppError(400, "INVALID_EMAIL_VERIFICATION_TOKEN", "This verification link is invalid or has expired.");
+      }
+      const marked = await transaction.emailVerificationToken.updateMany({
+        where: { id: token.id, usedAt: null, expiresAt: { gt: new Date() } },
+        data: { usedAt: new Date() },
+      });
+      if (marked.count !== 1) {
+        throw new AppError(400, "INVALID_EMAIL_VERIFICATION_TOKEN", "This verification link is invalid or has expired.");
+      }
+      await transaction.user.update({
+        where: { id: token.userId },
+        data: { emailVerifiedAt: new Date() },
+      });
+    });
+    res.redirect(302, new URL("/", env.FRONTEND_URL).toString());
   };
 
   const completeProfile: RequestHandler = async (req, res) => {
@@ -301,7 +394,7 @@ export function authRouter(): Router {
     const user = await prisma.user.findUnique({ where: { email } });
     if (user) {
       const token = randomBytes(32).toString("base64url");
-      const tokenHash = hashResetToken(token);
+      const tokenHash = hashAuthToken(token);
       const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
       await prisma.$transaction([
         prisma.passwordResetToken.updateMany({
@@ -333,7 +426,7 @@ export function authRouter(): Router {
   const resetPassword: RequestHandler = async (req, res) => {
     requireTrustedOrigin(req);
     const input = passwordResetSchema.parse(req.body);
-    const tokenHash = hashResetToken(input.token);
+    const tokenHash = hashAuthToken(input.token);
     const passwordHash = await bcrypt.hash(input.password, 12);
     await prisma.$transaction(async (transaction) => {
       const token = await transaction.passwordResetToken.findUnique({
@@ -450,6 +543,7 @@ export function authRouter(): Router {
 
   router.post("/register", credentialRateLimit, register);
   router.post("/login", credentialRateLimit, login);
+  router.get("/verify-email", verifyEmail);
   router.get("/me", me);
   router.post("/logout", credentialRateLimit, logout);
   router.post("/profile/complete", credentialRateLimit, completeProfile);
