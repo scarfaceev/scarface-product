@@ -6,7 +6,8 @@ import Home from "./pages/Home";
 import { authApiUrl } from "./utils/auth-api.js";
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -14,7 +15,8 @@ export default function App() {
       .then(async (response) => {
         if (!active) return;
         if (!response.ok) {
-          setIsAuthenticated(false);
+          setAuthUser(null);
+          setAuthLoading(false);
           if (response.status !== 401) {
             console.error(`Unable to verify the current session (HTTP ${response.status}).`);
           }
@@ -25,12 +27,14 @@ export default function App() {
           window.location.replace("./complete-profile.html");
           return;
         }
-        setIsAuthenticated(true);
+        setAuthUser(payload.data);
+        setAuthLoading(false);
       })
       .catch((error) => {
         if (!active) return;
         console.error("Unable to verify the current session.", error);
-        setIsAuthenticated(false);
+        setAuthUser(null);
+        setAuthLoading(false);
       });
 
     return () => {
@@ -46,13 +50,15 @@ export default function App() {
       body: JSON.stringify({}),
     });
     if (!response.ok) throw new Error(`Logout request failed (HTTP ${response.status}).`);
-    setIsAuthenticated(false);
+    setAuthUser(null);
   };
+
+  const isAuthenticated = Boolean(authUser);
 
   return (
     <>
       <Header isAuthenticated={isAuthenticated} onLogout={logout} />
-      <Home isAuthenticated={isAuthenticated} />
+      <Home isAuthenticated={isAuthenticated} authLoading={authLoading} />
       <Footer />
       <Overlays />
     </>

@@ -63,6 +63,8 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(["disabled", "resend"]).default("disabled"),
   EMAIL_API_KEY: z.string().optional().default(""),
   EMAIL_FROM: z.string().optional().default(""),
+  KICKBOX_API_KEY: z.string().optional().default(""),
+  EMAIL_VALIDATION_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(30_000).default(6_000),
   ENQUIRY_RECEIVER_EMAIL: z.string().email().or(z.literal("")).default(""),
   COMPANY_NOTIFICATION_EMAIL: z.string().email().or(z.literal("")).default(""),
   SEND_CUSTOMER_ACK: booleanFromEnv.default(false),

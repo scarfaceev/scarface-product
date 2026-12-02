@@ -5,6 +5,7 @@ import { env } from "../config/env.js";
 const previewHostnamePattern =
   /^(?:scarfaceev-frontend|scarface-product)-[a-z0-9]+-scarface19\.vercel\.app$/;
 const productionFrontendOrigins = new Set([
+  "https://scarfaceev.in",
   "https://scarfaceev.com",
   "https://www.scarfaceev.com",
 ]);

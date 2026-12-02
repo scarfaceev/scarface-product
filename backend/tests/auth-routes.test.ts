@@ -8,6 +8,7 @@ const database = vi.hoisted(() => ({
     findUnique: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    updateMany: vi.fn(),
     delete: vi.fn(),
   },
   emailVerificationToken: {
@@ -33,6 +34,9 @@ const emailDelivery = vi.hoisted(() => ({
   createEmailProvider: vi.fn(),
   send: vi.fn(),
 }));
+const emailValidation = vi.hoisted(() => ({
+  validateEmailAddress: vi.fn(),
+}));
 
 vi.mock("../src/database/prisma.js", () => ({ prisma: database, checkDatabase: vi.fn() }));
 vi.mock("bcryptjs", () => ({
@@ -41,11 +45,14 @@ vi.mock("bcryptjs", () => ({
 vi.mock("../src/modules/notifications/email-provider.js", () => ({
   createEmailProvider: emailDelivery.createEmailProvider,
 }));
+vi.mock("../src/modules/auth/email-validation.js", () => ({
+  validateEmailAddress: emailValidation.validateEmailAddress,
+}));
 
 const registeredUser = {
   id: "c6204c65-eec4-4fd8-9dd4-2feb8fb44885",
   fullName: "Example Customer",
-  email: "customer@example.com",
+  email: "customer@gmail.com",
   emailVerifiedAt: null,
   phone: null,
   passwordHash: "hashed-password",
@@ -69,6 +76,11 @@ describe("authentication routes", () => {
     env.GOOGLE_SHEETS_SYNC_SECRET = "";
     emailDelivery.createEmailProvider.mockReturnValue({ send: emailDelivery.send });
     emailDelivery.send.mockResolvedValue("email-id");
+    emailValidation.validateEmailAddress.mockResolvedValue({
+      status: "deliverable",
+      reason: "accepted_email",
+      suggestedEmail: null,
+    });
     googleSheetsWebhook.post.mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal("fetch", googleSheetsWebhook.post);
     app = createApp({ checkDatabase: async () => undefined });
@@ -94,7 +106,7 @@ describe("authentication routes", () => {
   it.each([
     ["invalid email", { ...validRegistration, email: "not-an-email" }, "email"],
     ["missing required fields", {}, "fullName"],
-    ["non-Gmail email", { ...validRegistration, email: "customer@example.com" }, "email"],
+    ["invalid email domain format", { ...validRegistration, email: "customer@.com" }, "email"],
     ["invalid name", { ...validRegistration, fullName: "Example123" }, "fullName"],
     ["missing phone", { ...validRegistration, phone: undefined }, "phone"],
     ["invalid password", { ...validRegistration, password: "weak" }, "password"],
@@ -123,6 +135,7 @@ describe("authentication routes", () => {
 
     expect(response.status).toBe(201);
     expect(database.user.findUnique).toHaveBeenCalledWith({ where: { email: "customer@gmail.com" } });
+    expect(emailValidation.validateEmailAddress).toHaveBeenCalledWith("customer@gmail.com");
     expect(database.user.create).toHaveBeenCalledWith({
       data: {
         fullName: "Example Customer",
@@ -143,12 +156,44 @@ describe("authentication routes", () => {
       },
     });
     expect(emailDelivery.send).toHaveBeenCalledWith(expect.objectContaining({
-      to: "customer@gmail.com",
+      to: registeredUser.email,
       subject: "Verify your Scarface EV email address",
       text: expect.stringContaining("/api/auth/verify-email?token="),
     }));
     expect(response.headers["set-cookie"]).toBeUndefined();
     expect(database.authSession.create).not.toHaveBeenCalled();
+  });
+
+  it("shows a provider-confirmed undeliverable email error on the email field", async () => {
+    emailValidation.validateEmailAddress.mockResolvedValue({
+      status: "undeliverable",
+      reason: "invalid_domain",
+      suggestedEmail: "customer@gmail.com",
+    });
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("EMAIL_UNDELIVERABLE");
+    expect(response.body.error.fields).toEqual([{
+      path: "email",
+      message: "Please check the spelling of your email address. Did you mean customer@gmail.com?",
+    }]);
+    expect(database.user.create).not.toHaveBeenCalled();
+  });
+
+  it.each(["uncertain", "unavailable"])("continues safely when Kickbox returns %s", async (status) => {
+    emailValidation.validateEmailAddress.mockResolvedValue({
+      status,
+      reason: null,
+      suggestedEmail: null,
+    });
+
+    const response = await request(app).post("/api/auth/register").send(validRegistration);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.emailValidationStatus).toBe(status);
+    expect(emailDelivery.send).toHaveBeenCalledWith(expect.objectContaining({ to: registeredUser.email }));
   });
 
   it("does not create an account when verification email delivery is unavailable", async () => {
@@ -172,8 +217,15 @@ describe("authentication routes", () => {
     expect(database.authSession.create).not.toHaveBeenCalled();
   });
 
-  it("verifies the token on the backend and redirects directly to the configured frontend home page", async () => {
-    const registration = await request(app).post("/api/auth/register").send(validRegistration);
+  it("verifies the token, creates a session, and authenticates the user after redirect", async () => {
+    database.user.findUnique.mockResolvedValueOnce(null).mockResolvedValue(registeredUser);
+    database.authSession.findUnique.mockResolvedValue({
+      userId: registeredUser.id,
+      expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+      revokedAt: null,
+    });
+    const client = request.agent(app);
+    const registration = await client.post("/api/auth/register").send(validRegistration);
     expect(registration.status).toBe(201);
     const sentEmail = emailDelivery.send.mock.calls[0]?.[0];
     if (!sentEmail) throw new Error("Expected a verification email.");
@@ -187,10 +239,13 @@ describe("authentication routes", () => {
       expiresAt: new Date(Date.now() + 60_000),
       usedAt: null,
     });
-    const response = await request(app).get("/api/auth/verify-email").query({ token });
+    const response = await client.get("/api/auth/verify-email").query({ token });
 
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe("http://localhost:5173/");
+    const cookieHeaders = String(response.headers["set-cookie"] ?? "");
+    expect(cookieHeaders).toContain("scarface_session=");
+    expect(cookieHeaders).toContain("HttpOnly");
     expect(database.emailVerificationToken.findUnique).toHaveBeenCalledWith({
       where: { tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/) },
       select: { id: true, userId: true, expiresAt: true, usedAt: true },
@@ -199,29 +254,60 @@ describe("authentication routes", () => {
       where: { id: "verification-token-id", usedAt: null, expiresAt: { gt: expect.any(Date) } },
       data: { usedAt: expect.any(Date) },
     });
-    expect(database.user.update).toHaveBeenCalledWith({
-      where: { id: registeredUser.id },
+    expect(database.user.updateMany).toHaveBeenCalledWith({
+      where: { id: registeredUser.id, emailVerifiedAt: null },
       data: { emailVerifiedAt: expect.any(Date) },
     });
-    expect(database.authSession.create).not.toHaveBeenCalled();
+    expect(database.authSession.create).toHaveBeenCalledOnce();
+
+    const currentUser = await client.get("/api/auth/me");
+    expect(currentUser.status).toBe(200);
+    expect(currentUser.body.data.id).toBe(registeredUser.id);
   });
 
-  it("rejects expired email verification tokens without verifying the user", async () => {
+  it("redirects to login with a clear result when session creation fails after verification", async () => {
     database.emailVerificationToken.findUnique.mockResolvedValue({
       id: "verification-token-id",
       userId: registeredUser.id,
-      expiresAt: new Date(0),
+      expiresAt: new Date(Date.now() + 60_000),
       usedAt: null,
     });
+    database.authSession.create.mockRejectedValue(new Error("session store unavailable"));
 
     const response = await request(app)
       .get("/api/auth/verify-email")
       .query({ token: "a".repeat(43) });
 
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe("INVALID_EMAIL_VERIFICATION_TOKEN");
-    expect(database.emailVerificationToken.updateMany).not.toHaveBeenCalled();
-    expect(database.user.update).not.toHaveBeenCalled();
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe("http://localhost:5173/login.html?verification=session_failed");
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(database.user.updateMany).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["invalid", null, "http://localhost:5173/login.html?verification=invalid"],
+    ["expired", {
+      id: "verification-token-id",
+      userId: registeredUser.id,
+      expiresAt: new Date(0),
+      usedAt: null,
+    }, "http://localhost:5173/login.html?verification=expired"],
+    ["used", {
+      id: "verification-token-id",
+      userId: registeredUser.id,
+      expiresAt: new Date(Date.now() + 60_000),
+      usedAt: new Date(),
+    }, "http://localhost:5173/login.html?verification=used"],
+  ])("returns the existing login page for a %s verification token", async (_result, token, location) => {
+    database.emailVerificationToken.findUnique.mockResolvedValue(token);
+
+    const response = await request(app)
+      .get("/api/auth/verify-email")
+      .query({ token: "a".repeat(43) });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe(location);
+    expect(database.authSession.create).not.toHaveBeenCalled();
   });
 
   it("sends only the registration fields required by Google Sheets after creating the user", async () => {
@@ -339,10 +425,10 @@ describe("authentication routes", () => {
 
     const response = await request(app)
       .post("/api/auth/login")
-      .send({ email: "CUSTOMER@example.com", password: "SecurePass123" });
+      .send({ email: "CUSTOMER@gmail.com", password: "SecurePass123" });
 
     expect(response.status).toBe(200);
-    expect(response.body.data.email).toBe("customer@example.com");
+    expect(response.body.data.email).toBe("customer@gmail.com");
     expect(response.body.data).not.toHaveProperty("passwordHash");
     expect(database.authSession.create).toHaveBeenCalledOnce();
     expect(response.headers["set-cookie"]).toBeDefined();
@@ -358,7 +444,11 @@ describe("authentication routes", () => {
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe("EMAIL_NOT_VERIFIED");
-    expect(emailDelivery.send).toHaveBeenCalledOnce();
+    expect(emailDelivery.send).toHaveBeenCalledWith(expect.objectContaining({ to: registeredUser.email }));
+    expect(database.emailVerificationToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: registeredUser.id, usedAt: null },
+      data: { usedAt: expect.any(Date) },
+    });
     expect(database.authSession.create).not.toHaveBeenCalled();
   });
 
@@ -399,7 +489,7 @@ describe("authentication routes", () => {
     expect(database.authSession.create).not.toHaveBeenCalled();
 
     const login = await client.post("/api/auth/login").send({
-      email: "customer@example.com",
+      email: "customer@gmail.com",
       password: "SecurePass123",
     });
     expect(login.status).toBe(200);

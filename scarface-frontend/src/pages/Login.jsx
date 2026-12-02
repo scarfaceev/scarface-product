@@ -7,6 +7,18 @@ import "../styles/account-access.css";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function loginPageMessage(search) {
+  const verification = new URLSearchParams(search).get("verification");
+  const verificationMessages = {
+    invalid: "This verification link is invalid. You can register again or log in.",
+    expired: "This verification link has expired. Log in with your password to request a fresh link.",
+    used: "This verification link has already been used. Try logging in.",
+    session_failed: "Your email is verified, but we could not start your session. Please log in.",
+    unavailable: "We could not complete verification right now. Please try again or log in.",
+  };
+  return verificationMessages[verification] || oauthErrorMessage(search);
+}
+
 export default function Login({
   registerHref = "./register.html",
   homeHref = "./index.html",
@@ -15,7 +27,7 @@ export default function Login({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState(() => oauthErrorMessage(window.location.search));
+  const [serverError, setServerError] = useState(() => loginPageMessage(window.location.search));
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async (event) => {
