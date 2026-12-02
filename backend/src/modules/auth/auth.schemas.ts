@@ -2,8 +2,7 @@ import { z } from "zod";
 
 const email = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
 const registrationName = z.string().trim().min(2).max(120).regex(/^[A-Za-z ]+$/, "Enter a valid name.");
-const registrationEmail = z.string().trim().email().max(254)
-  .regex(/^[^\s@]+@gmail\.com$/i, "Enter a valid Gmail address")
+const registrationEmail = z.string().trim().email("Please enter a valid email address.").max(254)
   .transform((value) => value.toLowerCase());
 export const passwordSchema = z.string()
   .min(8, "Password must be at least 8 characters.")

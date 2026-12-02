@@ -18,6 +18,7 @@ import {
   registerSchema,
 } from "./auth.schemas.js";
 import { resolveOAuthUser } from "./oauth.accounts.js";
+import { validateEmailAddress } from "./email-validation.js";
 import {
   buildAuthorizationUrl,
   completeAuthorization,
@@ -161,6 +162,12 @@ function loginRedirect(error: string, linkProvider?: OAuthProvider): string {
   return url.toString();
 }
 
+function emailVerificationRedirect(result: "invalid" | "expired" | "used" | "session_failed" | "unavailable"): string {
+  const url = new URL("/login.html", env.FRONTEND_URL);
+  url.searchParams.set("verification", result);
+  return url.toString();
+}
+
 function appleProfileName(value: unknown): string | null {
   if (typeof value !== "string") return null;
   try {
@@ -253,6 +260,22 @@ export function authRouter(): Router {
     const input = registerSchema.parse(req.body);
     const existing = await prisma.user.findUnique({ where: { email: input.email } });
     if (existing) throw new AppError(409, "EMAIL_EXISTS", "An account already exists with this email.");
+    const emailValidation = await validateEmailAddress(input.email);
+    if (emailValidation.status === "undeliverable") {
+      const message = emailValidation.reason === "disposable"
+        ? "This email address appears to be disposable. Please use a permanent address."
+        : emailValidation.suggestedEmail
+          ? `Please check the spelling of your email address. Did you mean ${emailValidation.suggestedEmail}?`
+          : "This email address appears to be undeliverable. Please check it.";
+      res.status(422).json({
+        error: {
+          code: "EMAIL_UNDELIVERABLE",
+          message,
+          fields: [{ path: "email", message }],
+        },
+      });
+      return;
+    }
     const emailProvider = createEmailProvider();
     if (!emailProvider) {
       throw new AppError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
@@ -276,8 +299,9 @@ export function authRouter(): Router {
       });
       return createdUser;
     });
+    if (!user.email) throw new AppError(500, "REGISTRATION_FAILED", "The account could not be created.");
     try {
-      await emailProvider.send(emailVerificationMessage(input.email, token));
+      await emailProvider.send(emailVerificationMessage(user.email, token));
     } catch (error) {
       logger.error({ err: error }, "Registration verification email could not be delivered.");
       await prisma.user.delete({ where: { id: user.id } });
@@ -287,9 +311,15 @@ export function authRouter(): Router {
       registeredAt: user.createdAt,
       fullName: input.fullName,
       phone: input.phone,
-      email: input.email,
+      email: user.email,
     });
-    res.status(201).json({ data: { ...safeUser(user), emailVerificationRequired: true } });
+    res.status(201).json({
+      data: {
+        ...safeUser(user),
+        emailVerificationRequired: true,
+        emailValidationStatus: emailValidation.status,
+      },
+    });
   };
 
   const login: RequestHandler = async (req, res) => {
@@ -300,6 +330,9 @@ export function authRouter(): Router {
       throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
     }
     if (!user.emailVerifiedAt) {
+      if (!user.email) {
+        throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+      }
       const emailProvider = createEmailProvider();
       if (!emailProvider) {
         throw new AppError(503, "EMAIL_VERIFICATION_UNAVAILABLE", "Email verification is not configured.");
@@ -317,7 +350,7 @@ export function authRouter(): Router {
         });
       });
       try {
-        await emailProvider.send(emailVerificationMessage(input.email, token));
+        await emailProvider.send(emailVerificationMessage(user.email, token));
       } catch (error) {
         logger.error({ err: error }, "Login verification email could not be delivered.");
         await prisma.emailVerificationToken.updateMany({
@@ -333,29 +366,60 @@ export function authRouter(): Router {
   };
 
   const verifyEmail: RequestHandler = async (req, res) => {
-    const input = z.object({ token: z.string().min(32).max(128) }).strict().parse(req.query);
+    const parsedInput = z.object({ token: z.string().min(32).max(128) }).strict().safeParse(req.query);
+    if (!parsedInput.success) {
+      res.redirect(302, emailVerificationRedirect("invalid"));
+      return;
+    }
+    const input = parsedInput.data;
     const tokenHash = hashAuthToken(input.token);
-    await prisma.$transaction(async (transaction) => {
-      const token = await transaction.emailVerificationToken.findUnique({
-        where: { tokenHash },
-        select: { id: true, userId: true, expiresAt: true, usedAt: true },
+    let sessionCreationStarted = false;
+    try {
+      const userId = await prisma.$transaction(async (transaction) => {
+        const token = await transaction.emailVerificationToken.findUnique({
+          where: { tokenHash },
+          select: { id: true, userId: true, expiresAt: true, usedAt: true },
+        });
+        if (!token) throw new AppError(400, "EMAIL_VERIFICATION_INVALID", "This verification link is invalid.");
+        if (token.usedAt) throw new AppError(409, "EMAIL_VERIFICATION_USED", "This verification link has already been used.");
+        if (token.expiresAt <= new Date()) {
+          throw new AppError(400, "EMAIL_VERIFICATION_EXPIRED", "This verification link has expired.");
+        }
+        const marked = await transaction.emailVerificationToken.updateMany({
+          where: { id: token.id, usedAt: null, expiresAt: { gt: new Date() } },
+          data: { usedAt: new Date() },
+        });
+        if (marked.count !== 1) {
+          throw new AppError(409, "EMAIL_VERIFICATION_USED", "This verification link has already been used.");
+        }
+        await transaction.user.updateMany({
+          where: { id: token.userId, emailVerifiedAt: null },
+          data: { emailVerifiedAt: new Date() },
+        });
+        return token.userId;
       });
-      if (!token || token.usedAt || token.expiresAt <= new Date()) {
-        throw new AppError(400, "INVALID_EMAIL_VERIFICATION_TOKEN", "This verification link is invalid or has expired.");
+      sessionCreationStarted = true;
+      await createSession(req, res, userId);
+      res.redirect(302, new URL("/", env.FRONTEND_URL).toString());
+    } catch (error) {
+      if (error instanceof AppError) {
+        const result = error.code === "EMAIL_VERIFICATION_EXPIRED"
+          ? "expired"
+          : error.code === "EMAIL_VERIFICATION_USED"
+            ? "used"
+            : error.code === "EMAIL_VERIFICATION_INVALID"
+              ? "invalid"
+              : null;
+        if (result) {
+          res.redirect(302, emailVerificationRedirect(result));
+          return;
+        }
       }
-      const marked = await transaction.emailVerificationToken.updateMany({
-        where: { id: token.id, usedAt: null, expiresAt: { gt: new Date() } },
-        data: { usedAt: new Date() },
-      });
-      if (marked.count !== 1) {
-        throw new AppError(400, "INVALID_EMAIL_VERIFICATION_TOKEN", "This verification link is invalid or has expired.");
-      }
-      await transaction.user.update({
-        where: { id: token.userId },
-        data: { emailVerifiedAt: new Date() },
-      });
-    });
-    res.redirect(302, new URL("/", env.FRONTEND_URL).toString());
+
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+      logger.error({ errorName }, "Email verification could not be completed.");
+      res.redirect(302, emailVerificationRedirect(sessionCreationStarted ? "session_failed" : "unavailable"));
+    }
   };
 
   const completeProfile: RequestHandler = async (req, res) => {

@@ -6,7 +6,6 @@ import { oauthErrorMessage } from "../utils/oauth-errors.js";
 import "../styles/account-access.css";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const gmailPattern = /^[^\s@]+@gmail\.com$/i;
 const phonePattern = /^\+?[0-9][0-9\s().-]*$/;
 const registrationFields = new Set(["fullName", "email", "phone", "password", "termsAccepted"]);
 
@@ -43,6 +42,13 @@ function readFieldErrors(payload) {
   return fieldErrors;
 }
 
+function emailFormatError(value) {
+  const email = value.trim();
+  if (!email) return "Enter your email address.";
+  if (email.length > 254 || !emailPattern.test(email)) return "Please enter a valid email address.";
+  return "";
+}
+
 export default function Register({
   loginHref = "./login.html",
   homeHref = "./index.html",
@@ -59,12 +65,16 @@ export default function Register({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [serverError, setServerError] = useState(() => oauthErrorMessage(window.location.search));
-  const [verificationSent, setVerificationSent] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [registrationState, setRegistrationState] = useState("idle");
+  const [emailValidationNotice, setEmailValidationNotice] = useState("");
 
   const updateField = (event) => {
     const { name, type, value, checked } = event.target;
     setServerError("");
+    if (registrationState === "verificationSent") {
+      setRegistrationState("idle");
+      setEmailValidationNotice("");
+    }
     setValues((current) => ({
       ...current,
       [name]: type === "checkbox" ? checked : value,
@@ -93,10 +103,8 @@ export default function Register({
     else if (!/^[A-Za-z ]+$/.test(fullName)) nextErrors.fullName = "Enter a valid name.";
     else if (fullName.length < 2) nextErrors.fullName = "Full name must be at least 2 characters.";
     else if (fullName.length > 120) nextErrors.fullName = "Full name must be 120 characters or fewer.";
-    if (!email) nextErrors.email = "Enter your email address.";
-    else if (email.length > 254 || !emailPattern.test(email) || !gmailPattern.test(email)) {
-      nextErrors.email = "Enter a valid Gmail address";
-    }
+    const emailError = emailFormatError(email);
+    if (emailError) nextErrors.email = emailError;
     if (!phone) nextErrors.phone = "Enter your phone number.";
     else if (phone.length < 7 || phone.length > 32 || !phonePattern.test(phone)) {
       nextErrors.phone = "Enter a valid phone number.";
@@ -123,7 +131,7 @@ export default function Register({
       event.currentTarget.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
-    setSubmitting(true);
+    setRegistrationState("submitting");
     try {
       const response = await fetch(authApiUrl("register"), {
         method: "POST",
@@ -146,13 +154,18 @@ export default function Register({
         setServerError(Object.keys(fieldErrors).length > 0
           ? ""
           : payload?.error?.message || "Registration could not be completed.");
+        setRegistrationState("idle");
         return;
       }
-      setVerificationSent(true);
+      setEmailValidationNotice(payload?.data?.emailValidationStatus === "unavailable"
+        ? "We could not validate this address right now. The verification link will confirm that you control it."
+        : payload?.data?.emailValidationStatus === "uncertain"
+          ? "We could not confirm this address's deliverability. Please check the spelling and use the verification link."
+          : "");
+      setRegistrationState("verificationSent");
     } catch {
       setServerError("Unable to connect to the server. Please try again.");
-    } finally {
-      setSubmitting(false);
+      setRegistrationState("idle");
     }
   };
 
@@ -210,14 +223,31 @@ export default function Register({
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="mail@gmail.com"
+              placeholder="mail@example.com"
               value={values.email}
               onChange={updateField}
+              onBlur={(event) => {
+                const emailError = emailFormatError(event.target.value);
+                setErrors((current) => {
+                  const next = { ...current };
+                  if (emailError) next.email = emailError;
+                  else delete next.email;
+                  return next;
+                });
+              }}
               aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? "sev-register-email-error" : undefined}
+              aria-describedby={errors.email || emailValidationNotice ? "sev-register-email-feedback" : undefined}
               required
             />
-            {errors.email && <span className="sev-account-error" id="sev-register-email-error" role="alert">{errors.email}</span>}
+            {(errors.email || emailValidationNotice) && (
+              <p
+                className={errors.email ? "sev-account-error" : "sev-account-success"}
+                id="sev-register-email-feedback"
+                role={errors.email ? "alert" : "status"}
+              >
+                {errors.email || emailValidationNotice}
+              </p>
+            )}
           </div>
 
           <div className="sev-account-field">
@@ -295,13 +325,13 @@ export default function Register({
             {errors.termsAccepted && <span className="sev-account-error" id="sev-register-terms-error" role="alert">{errors.termsAccepted}</span>}
           </div>
 
-          <button className="sev-account-submit" type="submit" disabled={submitting || verificationSent}>
-            {submitting ? "Creating account..." : verificationSent ? "Verification email sent" : "Create Account"}
+          <button className="sev-account-submit" type="submit" disabled={registrationState === "submitting"}>
+            {registrationState === "submitting" ? "Checking email and creating account..." : "Create Account"}
           </button>
           {serverError && <p className="sev-account-error" role="alert">{serverError}</p>}
-          {verificationSent && (
+          {registrationState === "verificationSent" && (
             <p className="sev-account-success" role="status">
-              Check your inbox and click the verification link before logging in.
+              Verification email sent. Check your inbox and click the link to sign in automatically.
             </p>
           )}
         </form>

@@ -20,6 +20,7 @@ describe("isTrustedOrigin", () => {
   });
 
   it.each([
+    "https://scarfaceev.in",
     "https://scarfaceev.com",
     "https://www.scarfaceev.com",
   ])("allows the production frontend origin %s", (origin) => {

@@ -3,9 +3,10 @@ import Hero from "../components/Hero";
 import { ProductShowcase, Features, WhyChoose, Installation, ProductGallery, Datasheet, FAQ, FinalCTA, ContactSection, About, Sustainability } from "../components/Sections";
 import { authApiUrl } from "../utils/auth-api.js";
 const Product3DViewer = lazy(() => import("../components/Product3DViewer"));
-export default function Home({ isAuthenticated = false }) {
+export default function Home({ isAuthenticated = false, authLoading = false }) {
   const mainRef = useRef(null);
   const [isRestrictedArea, setIsRestrictedArea] = useState(false);
+  const restrictContent = !authLoading && !isAuthenticated;
 
   useEffect(() => {
     const main = mainRef.current;
@@ -14,12 +15,12 @@ export default function Home({ isAuthenticated = false }) {
     const updateRestriction = () => {
       const sections = Array.from(main.children).filter((child) => child.tagName === "SECTION");
       sections.forEach((section, index) => {
-        section.inert = !isAuthenticated && index >= 3;
+        section.inert = restrictContent && index >= 3;
       });
       const footer = document.querySelector("footer");
-      if (footer) footer.inert = !isAuthenticated;
+      if (footer) footer.inert = restrictContent;
 
-      if (isAuthenticated || !main.querySelector("#viewer") || !sections[3]) {
+      if (!restrictContent || !main.querySelector("#viewer") || !sections[3]) {
         setIsRestrictedArea(false);
         return;
       }
@@ -41,13 +42,13 @@ export default function Home({ isAuthenticated = false }) {
       const footer = document.querySelector("footer");
       if (footer) footer.inert = false;
     };
-  }, [isAuthenticated]);
+  }, [restrictContent]);
 
   return (
     <>
       <main
         ref={mainRef}
-        className={!isAuthenticated ? "login-restriction-active" : undefined}
+        className={restrictContent ? "login-restriction-active" : undefined}
       >
         <Hero /><ProductShowcase />
         <Suspense fallback={null}><Product3DViewer /></Suspense>
