@@ -150,6 +150,17 @@ describe("public API", () => {
     expect(response.body.error.code).toBe("ORIGIN_NOT_ALLOWED");
   });
 
+  it("does not expose customer authentication endpoints", async () => {
+    const login = await request(app())
+      .post("/api/auth/login")
+      .send({ email: "customer@example.com", password: "example-password" });
+    const registration = await request(app())
+      .post("/api/v1/auth/register")
+      .send({ fullName: "Example Customer", email: "customer@example.com" });
+
+    expect(login.status).toBe(404);
+    expect(registration.status).toBe(404);
+  });
 
   it("reports database health without exposing internal errors", async () => {
     const response = await request(createApp({

@@ -4,11 +4,11 @@ import { ProductShowcase, Features, WhyChoose, Installation, ProductGallery, Dat
 const Product3DViewer = lazy(() => import("../components/Product3DViewer"));
 export default function Home() {
   return (
-      <main>
-        <Hero /><ProductShowcase />
-        <Suspense fallback={null}><Product3DViewer /></Suspense>
-        <Datasheet /><Features /><Sustainability />
-        <WhyChoose /><Installation /><ProductGallery /><About /><FAQ /><FinalCTA /><ContactSection />
-      </main>
+    <main>
+      <Hero /><ProductShowcase />
+      <Suspense fallback={null}><Product3DViewer /></Suspense>
+      <Datasheet /><Features /><Sustainability />
+      <WhyChoose /><Installation /><ProductGallery /><About /><FAQ /><FinalCTA /><ContactSection />
+    </main>
   );
 }

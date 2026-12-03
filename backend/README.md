@@ -63,6 +63,8 @@ Swagger UI is available at `/api/docs` and the OpenAPI document at `/api/openapi
 | `POST` | `/api/v1/jobs/applications` | Submit a text-based job application as JSON. |
 | `GET` | `/api/v1/content/pages` | Paginated published CMS pages. |
 | `GET` | `/api/v1/content/pages/:slug` | Published page with ordered content sections. |
+
+The public API does not provide customer authentication or account-management endpoints. CMS HTTP routes expose only published pages; management APIs are not implemented or exposed.
 ## Environment
 
 See [.env.example](./.env.example). Important values:
@@ -112,7 +114,6 @@ Configure these Render environment variables:
 - `CORS_ORIGINS` as a comma-separated list of any additional exact frontend origins (no wildcard).
 - `CRON_SECRET` as a randomly generated value of at least 32 characters; production environment validation requires it.
 - For enquiry email: `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY`, `EMAIL_FROM`, and `ENQUIRY_RECEIVER_EMAIL`.
-- For Google Sheets sync: `GOOGLE_SHEETS_WEBHOOK_URL` (HTTPS Apps Script Web App URL) and `GOOGLE_SHEETS_SYNC_SECRET`. Keep both backend-only.
 
 The repository retains an optional Vercel function adapter in [`api/[...path].ts`](./api/%5B...path%5D.ts) and [`vercel.json`](./vercel.json); Render uses [`src/server.ts`](./src/server.ts) instead. If using the Vercel adapter, its scheduled retry endpoint requires `CRON_SECRET`. Render's persistent worker retries notifications without relying on the Vercel cron.
 

@@ -43,16 +43,10 @@ const schema = z.object({
     .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean)),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   CRON_SECRET: z.string().default(""),
-  GOOGLE_SHEETS_WEBHOOK_URL: z.string()
-    .refine((value) => !value || isHttpsUrl(value), "Must be an HTTPS URL.")
-    .default(""),
-  GOOGLE_SHEETS_SYNC_SECRET: z.string().default(""),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   EMAIL_PROVIDER: z.enum(["disabled", "resend"]).default("disabled"),
   EMAIL_API_KEY: z.string().optional().default(""),
   EMAIL_FROM: z.string().optional().default(""),
-  KICKBOX_API_KEY: z.string().optional().default(""),
-  EMAIL_VALIDATION_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(30_000).default(6_000),
   ENQUIRY_RECEIVER_EMAIL: z.string().email().or(z.literal("")).default(""),
   COMPANY_NOTIFICATION_EMAIL: z.string().email().or(z.literal("")).default(""),
   SEND_CUSTOMER_ACK: booleanFromEnv.default(false),
@@ -85,13 +79,6 @@ const schema = z.object({
   if (value.EMAIL_PROVIDER === "resend") {
     if (!value.EMAIL_API_KEY) context.addIssue({ code: "custom", path: ["EMAIL_API_KEY"], message: "Required when EMAIL_PROVIDER=resend." });
     if (!value.EMAIL_FROM) context.addIssue({ code: "custom", path: ["EMAIL_FROM"], message: "Required when EMAIL_PROVIDER=resend." });
-  }
-  if (Boolean(value.GOOGLE_SHEETS_WEBHOOK_URL) !== Boolean(value.GOOGLE_SHEETS_SYNC_SECRET)) {
-    context.addIssue({
-      code: "custom",
-      path: ["GOOGLE_SHEETS_SYNC_SECRET"],
-      message: "Configure both Google Sheets sync settings together.",
-    });
   }
 });
 
