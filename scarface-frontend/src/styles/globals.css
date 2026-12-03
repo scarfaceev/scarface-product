@@ -19,7 +19,10 @@ nav.d{display:flex;gap:4px}nav.d button{background:none;border:0;color:#d5dde3;f
 nav.d .nav-item{position:relative}
 nav.d button:hover,nav.d button.on{background:rgba(25,181,165,.18);color:var(--lteal)}
 #mega{position:absolute;top:calc(100% + 12px);left:50%;width:max-content;min-width:230px;max-width:280px;margin:0;border-radius:16px;background:var(--dark);box-shadow:0 18px 50px rgba(0,0,0,.42);display:grid;grid-template-columns:1fr;gap:0;padding:12px;opacity:1;visibility:visible;transform:translate(-50%,0);transition:.18s;z-index:60}
-#mega.open{opacity:1;visibility:visible;transform:none}
+#mega.open{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#mega.open{left:50%}
+nav.d .nav-item:first-child #mega.open{left:0;transform:translate(0,0)}
+nav.d .nav-item:last-child #mega.open{left:auto;right:0;transform:translate(0,0)}
 #mega h3{color:#fff;font-size:17px;line-height:1.2;margin:0 0 4px}#mega p{color:#aab6bf;font-size:13px;line-height:1.35;margin:0 0 6px}
 #mega .ls{display:grid;gap:2px;margin:0}#mega .ls a{box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;min-height:38px;height:38px;padding:8px 9px;border-radius:8px;color:#e5ebef;font-size:14px;line-height:22px;font-weight:500}#mega .ls a:hover,#mega .ls a:focus-visible{background:rgba(255,255,255,.07);color:var(--lteal)}
 #mega .btn{width:max-content;min-height:34px;padding:7px 12px;margin-top:8px;font-size:12px}

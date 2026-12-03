@@ -22,22 +22,11 @@ export const blog = [
   ["b3", "Energy management", "Smarter use of energy", "Sample placeholder article – replace with real content."]
 ];
 
-export const faq = [
-  ["What is an EV charger?", "An EV charger supplies electricity to an electric vehicle’s battery in a controlled, safe way."],
-  ["Which charger is suitable for my vehicle?", "It depends on your vehicle’s connector and charging capability. Contact us and we’ll help you choose."],
-  ["Can I install a charger at home?", "Often yes, subject to a site assessment. Reach out to discuss your property."],
-  ["How does installation work?", "From your first conversation with us to the final installation, we make your EV charging journey simple, smooth, and hassle-free."],
-  ["Which connector types are supported?", "CCS2"],
-  ["What support is available?", "Service within 24 hrs to 48 hrs, Complete installation and Documentation assistance."],
-  ["What is White Labeling?", "We provide EV chargers that you can customize with your own company name and logo and sell under your brand."]
-];
-
 export const footerLinks = {
   Quick: [
     ["Home", "#home"],
     ["Services", "#services"],
     ["About", "#about"],
-    ["Chargers", "#chargers"],
     ["Contact", "#contact"]
   ],
   Services: [
@@ -45,20 +34,6 @@ export const footerLinks = {
     ["Commercial Installation", "#services"],
     ["Location Assessment", "#installation"],
     ["Site Inspection", "#installation"],
-    ["Document Assistance", "#contact"],
-    ["White Labeling", "#faq-what-is-white-labeling"]
-  ],
-  Chargers: [
-    ["Home Chargers", "#chargers"],
-    ["Commercial Chargers", "#chargers"],
-    ["White Labeling", "#faq-what-is-white-labeling"]
+    ["Document Assistance", "#contact"]
   ]
 };
-
-export const sustainChain = [
-  ["Nature", "Cleaner transport can help reduce pollution and protect the places we value."],
-  ["Sustainable mobility", "Cleaner, More responsible ways to travel from A to B."],
-  ["Electric vehicles", "Quiet, modern everyday transport."],
-  ["Charging technology", "Find dependable charging that's convenient at home, at work, or on the go."],
-  ["ScarfaceEV", "Smart charging solutions for homes and businesses."]
-];
