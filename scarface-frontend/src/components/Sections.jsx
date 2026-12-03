@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { brand } from "../data/brandData";
 import { products } from "../data/productData";
 import { features, why, steps } from "../data/featuresData";
-import { gallery, blog } from "../data/contentData";
+import { endToEndServices, gallery, blog } from "../data/contentData";
 import Img from "./Img";
 import Icon from "./Icon";
 import Reveal from "./Reveal";
@@ -20,6 +20,104 @@ export function Datasheet() {
 export function Features() {
   return (<section id="features"><div className="wrap"><Reveal><Head eyebrow="Features" title="Built around you" lead="Edit each card to describe only capabilities your product actually supports." /></Reveal>
     <div className="grid">{features.map((f, i) => <Reveal key={f.title} delay={i * 0.05}><div className="card"><div className="ic"><Icon name={f.icon} /></div><h3>{f.title}</h3><p>{f.text}</p></div></Reveal>)}</div></div></section>);
+}
+
+export function EndToEndServices() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const pointerStartX = useRef(null);
+  const goTo = (index) => setActiveIndex((index + endToEndServices.length) % endToEndServices.length);
+  const handlePointerDown = (event) => {
+    if (event.isPrimary === false || event.button > 0) return;
+    pointerStartX.current = event.clientX;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const handlePointerUp = (event) => {
+    if (pointerStartX.current === null) return;
+    const distance = event.clientX - pointerStartX.current;
+    pointerStartX.current = null;
+    if (Math.abs(distance) >= 40) goTo(activeIndex + (distance < 0 ? 1 : -1));
+  };
+  const handlePointerCancel = () => {
+    pointerStartX.current = null;
+  };
+  const handleKeyDown = (event) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goTo(activeIndex + 1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goTo(activeIndex - 1);
+    }
+  };
+
+  return (
+    <section className="e2e-services" id="end-to-end-services">
+      <div className="wrap">
+        <Reveal><h2 className="e2e-heading">End-to-End Services</h2></Reveal>
+        <div
+          className="e2e-carousel"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="End-to-end services"
+        >
+          <div
+            className="e2e-viewport"
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+          >
+            <div className="e2e-track" style={{ transform: `translateX(-${activeIndex * 100}%)` }}>
+              {endToEndServices.map((service, index) => (
+                <article
+                  className="e2e-slide"
+                  key={service.title}
+                  aria-hidden={activeIndex !== index}
+                  aria-roledescription="slide"
+                  aria-label={`${index + 1} of ${endToEndServices.length}`}
+                >
+                  <div className="e2e-card">
+                    <img className="e2e-photo" src={service.image} alt={service.imageAlt} draggable="false" />
+                    <div className="e2e-copy">
+                      <h3>{String(index + 1).padStart(2, "0")}. {service.title}</h3>
+                      <p>{service.description}</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+          <div className="e2e-controls">
+            <button type="button" className="e2e-arrow" aria-label="Previous service" onClick={() => goTo(activeIndex - 1)}>
+              <ArrowLeft size={20} />
+            </button>
+            <span className="e2e-count" aria-live="polite">
+              {String(activeIndex + 1).padStart(2, "0")} / {String(endToEndServices.length).padStart(2, "0")}
+            </span>
+            <button type="button" className="e2e-arrow" aria-label="Next service" onClick={() => goTo(activeIndex + 1)}>
+              <ArrowRight size={20} />
+            </button>
+          </div>
+          <div className="e2e-pagination" aria-label="Choose a service step">
+            {endToEndServices.map((service, index) => (
+              <button
+                type="button"
+                key={service.title}
+                aria-label={`Show step ${index + 1}: ${service.title}`}
+                aria-current={activeIndex === index ? "step" : undefined}
+                onClick={() => goTo(index)}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="e2e-cta">
+          <h3>Planning an EV Charging Station?</h3>
+          <a className="btn" href="#contact">Discuss Your Project</a>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export function WhyChoose() {
