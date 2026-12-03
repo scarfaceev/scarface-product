@@ -6,7 +6,6 @@ import { healthRouter } from "../modules/health/health.routes.js";
 import { installationRouter } from "../modules/installations/installation.routes.js";
 import { jobRouter } from "../modules/jobs/job.routes.js";
 import { productRouter } from "../modules/products/product.routes.js";
-import { authRouter } from "../modules/auth/auth.routes.js";
 
 export function apiV1Router(services: AppServices, checkDatabase: () => Promise<void>): Router {
   const router = Router();
@@ -16,6 +15,5 @@ export function apiV1Router(services: AppServices, checkDatabase: () => Promise<
   router.use("/installation-requests", installationRouter(services.installations));
   router.use("/jobs", jobRouter(services.jobs, services.applications));
   router.use("/content", contentRouter(services.content));
-  router.use("/auth", authRouter());
   return router;
 }

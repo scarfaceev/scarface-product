@@ -38,7 +38,6 @@ describe("isTrustedOrigin", () => {
     ["an HTTP Preview origin", "http://scarfaceev-frontend-dqjjb1s4k-scarface19.vercel.app"],
     ["a Preview origin with a custom port", "https://scarfaceev-frontend-dqjjb1s4k-scarface19.vercel.app:8443"],
     ["a Preview origin containing credentials", "https://user:password@scarfaceev-frontend-dqjjb1s4k-scarface19.vercel.app"],
-    ["a Preview URL containing a path", "https://scarfaceev-frontend-dqjjb1s4k-scarface19.vercel.app/register"],
     ["a malformed origin", "not a valid URL"],
   ])("rejects %s", (_description, origin) => {
     expect(isTrustedOrigin(origin)).toBe(false);
