@@ -3,7 +3,7 @@ export const openApiDocument = {
   info: {
     title: "ScarfaceEV API",
     version: "1.0.0",
-    description: "Public enquiry, product, installation, careers, and CMS endpoints. Administrative APIs are not enabled until authentication is integrated.",
+    description: "Public enquiry, product, installation, careers, and CMS endpoints.",
   },
   servers: [{ url: "/api/v1" }],
   tags: [

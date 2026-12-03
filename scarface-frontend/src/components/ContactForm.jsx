@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { brand } from "../data/brandData";
-import { apiUrl } from "../utils/auth-api.js";
+import { apiUrl } from "../utils/api.js";
 
 const endpoint = apiUrl("/api/v1/enquiries");
 const F = ({ n, label, err, ...p }) => (<label>{label}<input name={n} aria-invalid={!!err[n]} {...p} /><span className="err">{err[n]}</span></label>);

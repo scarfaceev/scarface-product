@@ -1,5 +1,5 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Home from "./Home.jsx";
 
 vi.mock("../components/Hero", () => ({ default: () => <section /> }));
@@ -21,33 +21,12 @@ vi.mock("../components/Sections", () => {
 });
 vi.mock("../components/Product3DViewer", () => ({ default: () => <section id="viewer" /> }));
 
-describe("home login restriction", () => {
-  beforeEach(() => {
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 10 });
-  });
+describe("public home", () => {
+  afterEach(cleanup);
 
-  afterEach(() => {
-    cleanup();
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
-  });
-
-  it("keeps the overlay hidden while authentication loads and shows it for unauthenticated users", async () => {
-    const { rerender } = render(<Home isAuthenticated={false} authLoading />);
-    const main = screen.getByRole("main");
-
-    expect(main.classList.contains("login-restriction-active")).toBe(false);
+  it("renders the complete public main element without a login overlay", () => {
+    render(<Home />);
+    expect(screen.getByRole("main")).toBeTruthy();
     expect(screen.queryByLabelText("Login required")).toBeNull();
-
-    rerender(<Home isAuthenticated={false} authLoading={false} />);
-
-    await waitFor(() => expect(screen.getByLabelText("Login required")).toBeTruthy());
-    expect(main.classList.contains("login-restriction-active")).toBe(true);
-  });
-
-  it("does not show the restriction overlay for authenticated users", async () => {
-    render(<Home isAuthenticated authLoading={false} />);
-
-    await waitFor(() => expect(screen.queryByLabelText("Login required")).toBeNull());
-    expect(screen.getByRole("main").classList.contains("login-restriction-active")).toBe(false);
   });
 });

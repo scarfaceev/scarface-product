@@ -20,11 +20,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: "index.html",
-        login: "login.html",
-        register: "register.html",
-        resetPassword: "reset-password.html",
-        completeProfile: "complete-profile.html",
-        linkAccounts: "link-accounts.html",
       },
     },
   },
