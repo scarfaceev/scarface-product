@@ -26,21 +26,21 @@ The static sitemap and crawler rules live in `public/sitemap.xml` and `public/ro
 | Logo and favicon | `src/assets/logo/logo-removebg-preview.png` |
 | Hero text, CTAs, contact details, social links, tagline | `src/data/brandData.js` |
 | Navigation + mega menus | `src/data/navigationData.js` |
-| Site images and gallery configuration | `src/data/imageAssets.js` |
-| Charger photos | `src/assets/images/charger-photos/SCARFACEEV Tall Charger Front (1)/`; product, gallery, and viewer mappings are in `src/data/imageAssets.js` |
+| Site illustrations and supporting photos | `src/data/imageAssets.js` |
+| Charger range photos | `src/assets/images/charger-photos/SCARFACEEV Tall Charger Front (1)/`; image and rating mappings are in `src/data/chargerRangeImages.js` and `src/data/chargerRangeData.js` |
 | Hero video | Place media in `src/assets/videos/` and configure `src/data/videoAssets.js` |
 | Product information and datasheet | `src/data/productData.js` |
 | Features and installation steps | `src/data/featuresData.js` |
-| App screens, gallery, blog, FAQ, footer links | `src/data/contentData.js` |
+| App screens, blog, FAQ, footer links | `src/data/contentData.js` |
 | Colours and fonts | CSS variables at the top of `src/styles/globals.css` |
 
 ## Enquiry form
 
 The form submits the name, email, phone, interest, and message to the API. Configure the backend email provider, `EMAIL_FROM`, and `ENQUIRY_RECEIVER_EMAIL` in the backend environment to deliver the enquiry email; see [../backend/README.md](../backend/README.md). Backend credentials must never be placed in `VITE_` variables because they are exposed in frontend builds.
 
-## Product photo viewer
+## EV charger range
 
-`src/components/Product3DViewer.jsx` rotates through the supplied front, angled, and rear DC charger photos; it supports dragging, angle selection, and zoom. This is a photo-based turntable, not a true 3D model.
+The homepage carousel uses the supplied `60kw.png`, `80kw.png`, `120kw.png`, `180kw.png`, `240kw.png`, and `360kw.png` images. The card displays one charger at a time; users can select a rating or move between ratings with the arrow controls. The card itself is not a link or button.
 
 ## Hero photo and video
 

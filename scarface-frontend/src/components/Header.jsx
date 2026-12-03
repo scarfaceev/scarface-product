@@ -47,7 +47,7 @@ export default function Header() {
                 onFocus={() => show(i)}
                 onClick={() => { window.location.hash = n.links[0][1].slice(1); setCur(null); }}>{n.label}</button>
               {cur === i && (
-                <div id="mega" className={`open${n.label === "Services" ? " service-menu" : ""}`} aria-hidden={false}>
+                <div id="mega" className="open" aria-hidden={false}>
                   <div>
                     <h3>{n.title}</h3><p>{n.desc}</p>
                     <div className="ls">{n.links.map(([l, h]) => <a key={l} href={h} onClick={() => setCur(null)}>{l}<ArrowRight size={14} /></a>)}</div>

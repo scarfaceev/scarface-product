@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { images } from "../data/imageAssets";
-import sceneUrl from "../assets/images/Hero_section_image.png";
 
 function Illustration({ hue, alt }) {
   const id = `g${hue}`;
@@ -28,7 +27,6 @@ export default function Img({ k, eager = false, className = "" }) {
       </picture>
     );
   }
-  if (cfg.scene === "hero") return <img className={className} src={sceneUrl} alt={cfg.alt} loading={eager ? "eager" : "lazy"} />;
   if (cfg.scene === "landscape") return (<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label={cfg.alt}><defs><linearGradient id="ls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#13303a" /><stop offset="1" stopColor="#0b1117" /></linearGradient></defs><rect width="400" height="400" fill="url(#ls)" /><path d="M0 260L90 150l60 80 70-110 90 130 90-70v220H0z" fill="#1c3a44" /><path d="M0 310l110-80 80 60 90-70 120 90v90H0z" fill="#142830" /></svg>);
   return <Illustration hue={cfg.hue} alt={cfg.alt} />;
 }
