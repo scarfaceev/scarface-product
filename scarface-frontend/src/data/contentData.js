@@ -1,4 +1,11 @@
 
+import siteInspectionPhoto from "../assets/images/end-to-end/site-inspection.jpg";
+import chargerSuggestionsPhoto from "../assets/images/end-to-end/charger-suggestions.jpg";
+import documentationPhoto from "../assets/images/end-to-end/documentation.jpg";
+import electricalInstallationPhoto from "../assets/images/end-to-end/electrical-installation.jpg";
+import canopyDesignPhoto from "../assets/images/end-to-end/canopy-design.jpg";
+import civilWorksPhoto from "../assets/images/end-to-end/civil-works.jpg";
+
 export const appScreens = [
   ["Charging status", "Follow a session at a glance.", "68%", "Charging now", "Time left: —"],
   ["Charging history", "Review past sessions.", "12", "Sessions", "Last: —"],
@@ -7,58 +14,32 @@ export const appScreens = [
   ["Notifications", "Stay informed on session updates.", "1 new", "Alert", "Session complete"]
 ];
 
-export const gallery = [
-  ["g1", "DC fast charger – front"],
-  ["g2", "DC fast charger – front three-quarter"],
-  ["g3", "DC fast charger – side angle"],
-  ["g4", "DC fast charger – rear"],
-  ["g5", "DC fast charger – DC2"],
-  ["g6", "DC fast charger – slim side view"]
-];
-
 export const blog = [
   ["b1", "EV charging technology", "How EV charging works", "Sample placeholder article – replace with real content."],
   ["b2", "Home EV charging", "Planning a home charger", "Sample placeholder article – replace with real content."],
   ["b3", "Energy management", "Smarter use of energy", "Sample placeholder article – replace with real content."]
 ];
 
-export const faq = [
-  ["What is an EV charger?", "An EV charger supplies electricity to an electric vehicle’s battery in a controlled, safe way."],
-  ["Which charger is suitable for my vehicle?", "It depends on your vehicle’s connector and charging capability. Contact us and we’ll help you choose."],
-  ["Can I install a charger at home?", "Often yes, subject to a site assessment. Reach out to discuss your property."],
-  ["How does installation work?", "From your first conversation with us to the final installation, we make your EV charging journey simple, smooth, and hassle-free."],
-  ["Which connector types are supported?", "CCS2"],
-  ["What support is available?", "Service within 24 hrs to 48 hrs, Complete installation and Documentation assistance."],
-  ["What is White Labeling?", "We provide EV chargers that you can customize with your own company name and logo and sell under your brand."]
+export const endToEndServices = [
+  { title: "Site Inspection", description: "We check parking space, vehicle access, power supply and cable routes to plan your installation.", image: siteInspectionPhoto, imageAlt: "Technician reviewing a tablet at a charging facility." },
+  { title: "Suitable Charger Suggestions", description: "We match your vehicle, daily driving needs, power supply and preferred speed to a suitable charger.", image: chargerSuggestionsPhoto, imageAlt: "Installer reviewing charger options on a tablet beside EV chargers." },
+  { title: "Documentation", description: "We document survey findings, confirm installation details, and coordinate required plans and approvals.", image: documentationPhoto, imageAlt: "Installation plans and a tablet displaying technical drawings." },
+  { title: "Electrical Installation and Connection", description: "We plan charger placement and cabling, install and connect equipment, then test it before handover.", image: electricalInstallationPhoto, imageAlt: "Technician connecting an electric vehicle charger." },
+  { title: "Canopy Design", description: "We design your canopy around parking, vehicle clearance and charger access, complementing your property.", image: canopyDesignPhoto, imageAlt: "Electric vehicle charger under a covered canopy." },
+  { title: "Civil Works", description: "We prepare the ground, build required bases, trench cable routes, and finish the area for safe access.", image: civilWorksPhoto, imageAlt: "Reinforced foundation prepared for an EV charging installation." }
 ];
 
 export const footerLinks = {
   Quick: [
     ["Home", "#home"],
-    ["Services", "#services"],
     ["About", "#about"],
-    ["Chargers", "#chargers"],
     ["Contact", "#contact"]
   ],
   Services: [
-    ["Home Installation", "#installation"],
-    ["Commercial Installation", "#services"],
-    ["Location Assessment", "#installation"],
-    ["Site Inspection", "#installation"],
-    ["Document Assistance", "#contact"],
-    ["White Labeling", "#faq-what-is-white-labeling"]
-  ],
-  Chargers: [
-    ["Home Chargers", "#chargers"],
-    ["Commercial Chargers", "#chargers"],
-    ["White Labeling", "#faq-what-is-white-labeling"]
+    ["Home Installation", "#contact"],
+    ["Commercial Installation", "#contact"],
+    ["Location Assessment", "#contact"],
+    ["Site Inspection", "#contact"],
+    ["Document Assistance", "#contact"]
   ]
 };
-
-export const sustainChain = [
-  ["Nature", "Cleaner transport can help reduce pollution and protect the places we value."],
-  ["Sustainable mobility", "Cleaner, More responsible ways to travel from A to B."],
-  ["Electric vehicles", "Quiet, modern everyday transport."],
-  ["Charging technology", "Find dependable charging that's convenient at home, at work, or on the go."],
-  ["ScarfaceEV", "Smart charging solutions for homes and businesses."]
-];

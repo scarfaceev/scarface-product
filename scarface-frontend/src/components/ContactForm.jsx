@@ -3,7 +3,7 @@ import { brand } from "../data/brandData";
 import { apiUrl } from "../utils/api.js";
 
 const endpoint = apiUrl("/api/v1/enquiries");
-const F = ({ n, label, err, ...p }) => (<label>{label}<input name={n} aria-invalid={!!err[n]} {...p} /><span className="err">{err[n]}</span></label>);
+const F = ({ n, label, err, ...p }) => (<label>{label}<input name={n} placeholder={label} aria-invalid={!!err[n]} {...p} /><span className="err">{err[n]}</span></label>);
 
 export default function ContactForm() {
   const [err, setErr] = useState({}), [msg, setMsg] = useState(""), [submitting, setSubmitting] = useState(false);
@@ -37,7 +37,7 @@ export default function ContactForm() {
     <form noValidate onSubmit={submit} aria-busy={submitting}>
       <F err={err} n="name" label="Name" autoComplete="name" required /><F err={err} n="email" label="Email" type="email" autoComplete="email" required /><F err={err} n="phone" label="Phone" type="tel" autoComplete="tel" />
       <label>Interested in<select name="interest" required aria-invalid={!!err.interest}>{brand.interests.map((x) => <option key={x}>{x}</option>)}</select><span className="err">{err.interest}</span></label>
-      <label>Message<textarea name="message" rows="4" aria-invalid={!!err.message} required /><span className="err">{err.message}</span></label>
+      <label>Message<textarea name="message" rows="4" placeholder="Message" aria-invalid={!!err.message} required /><span className="err">{err.message}</span></label>
       <button className="btn" type="submit" disabled={submitting}>{submitting ? "Sending…" : "Send enquiry"}</button>
       <div aria-live="polite">{msg && <div className={msg.startsWith("Thanks") ? "ok" : "err"} role="status">{msg}</div>}</div>
     </form>

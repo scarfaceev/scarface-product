@@ -1,6 +1,12 @@
-// Hero video pipeline – see README ("Hero media"). All fields optional; with no `src` the hero shows the poster/photo.
+// The public video path can be replaced with a smaller mobile-specific cut or poster when available.
 // import heroMp4 from "../assets/videos/hero.mp4";
 // import heroMobile from "../assets/videos/hero-mobile.mp4";   // optional smaller portrait-friendly cut (<3 MB)
 // import heroWebm from "../assets/videos/hero.webm";
 // import heroPoster from "../assets/images/hero-poster.webp";
-export const heroVideo = { src: null /* heroMp4 */, webm: null /* heroWebm */, mobileSrc: null /* heroMobile */, poster: null /* heroPoster */};
+
+export const heroVideo = {
+  src: "/videos/scarfaceev-hero.mp4",
+  webm: null,
+  mobileSrc: null,
+  poster: null,
+};

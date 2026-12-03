@@ -13,7 +13,10 @@ export const brand = {
     { label: "LinkedIn", href: "#", icon: linkedinIcon },
     { label: "YouTube", href: "#", icon: youtubeIcon },
   ],
-  hero: { title: ["Build In Silence", "Driven By Power"], text: "ScarfaceEV designs intelligent EV charging solutions for homes and businesses – built to make every journey simpler, smarter and more convenient." },
+  hero: {
+    title: ["Build In Silence", "Driven By Power"],
+    text: "Powering the future of electric mobility with intelligent, high-performance EV charging solutions.",
+  },
   cta: { title: "Ready to Charge Smarter?", text: "Explore intelligent charging solutions with ScarfaceEV and take the next step toward a smarter electric future." },
   interests: ["Home charger", "Commercial charger", "Consultation", "Maintenance & support", "Other"],
 };
