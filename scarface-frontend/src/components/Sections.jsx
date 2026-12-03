@@ -1,23 +1,15 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Download, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { brand } from "../data/brandData";
 import { products } from "../data/productData";
 import { features, why, steps } from "../data/featuresData";
-import { gallery, blog, faq, sustainChain } from "../data/contentData";
+import { gallery, blog } from "../data/contentData";
 import Img from "./Img";
 import Icon from "./Icon";
 import Reveal from "./Reveal";
 import ContactForm from "./ContactForm";
 
 const Head = ({ eyebrow, title, lead, center }) => (<div style={center ? { textAlign: "center" } : null}><div className="eyebrow">{eyebrow}</div><h2>{title}</h2>{lead && <p className="lead" style={center ? { margin: "0 auto" } : null}>{lead}</p>}</div>);
-
-export function ProductShowcase() {
-  return (<section id="chargers"><div className="wrap">{products.map((p) => (
-    <Reveal key={p.id} className="two" ><div className="art"><Img k={p.img} /></div>
-      <div><div className="eyebrow">{p.category}</div><h2>{p.name}</h2><p className="lead">{p.desc}</p>
-        <ul className="pts">{p.points.map((x) => <li key={x}>{x}</li>)}</ul><a className="btn" href={p.cta[1]}>{p.cta[0]}</a></div></Reveal>))}</div></section>);
-}
 
 export function Datasheet() {
   const p = products.find((x) => x.datasheet);
@@ -65,34 +57,8 @@ export function BlogSection() {
     <div className="grid">{blog.map(([k, cat, t, d], i) => <Reveal key={t} delay={i * 0.06}><article className="card bl"><div className="art"><Img k={k} /></div><small>{cat}</small><h3>{t}</h3><p>{d}</p></article></Reveal>)}</div></div></section>);
 }
 
-const faqAnchorId = (question) => `faq-${question.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
-
-export function FAQ() {
-  const getLinkedQuestionIndex = (hash) => faq.findIndex(([question]) => `#${faqAnchorId(question)}` === hash);
-  const [o, setO] = useState(() => {
-    const linkedIndex = getLinkedQuestionIndex(window.location.hash);
-    return linkedIndex === -1 ? 0 : linkedIndex;
-  });
-  useEffect(() => {
-    const openQuestion = (hash) => {
-      const linkedIndex = getLinkedQuestionIndex(hash);
-      if (linkedIndex !== -1) setO(linkedIndex);
-    };
-    const handleHashChange = () => openQuestion(window.location.hash);
-    window.addEventListener("hashchange", handleHashChange);
-    window.addEventListener("popstate", handleHashChange);
-    return () => {
-      window.removeEventListener("hashchange", handleHashChange);
-      window.removeEventListener("popstate", handleHashChange);
-    };
-  }, []);
-  return (<section id="faq"><div className="wrap"><Reveal><Head center title="FAQ" /></Reveal>
-    <div className="faq">{faq.map(([q, a], i) => (<div className="fi" id={faqAnchorId(q)} key={q}><button aria-expanded={o === i} onClick={() => setO(o === i ? null : i)}>{q}<Plus size={20} className={o === i ? "rot" : ""} /></button>
-      <AnimatePresence initial={false}>{o === i && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ overflow: "hidden" }}><p>{a}</p></motion.div>}</AnimatePresence></div>))}</div></div></section>);
-}
-
 export function FinalCTA() {
-  return (<section className="cta dark" id="cta"><div className="wrap"><Reveal><h2>{brand.cta.title}</h2><p className="lead">{brand.cta.text}</p><div className="ctas"><a className="btn" href="#chargers">Explore Chargers</a><a className="btn ghost" href="#contact">Contact Us</a></div></Reveal></div></section>);
+  return (<section className="cta dark" id="cta"><div className="wrap"><Reveal><h2>{brand.cta.title}</h2><p className="lead">{brand.cta.text}</p><div className="ctas"><a className="btn" href="#contact">Contact Us</a></div></Reveal></div></section>);
 }
 
 export function ContactSection() {
@@ -100,8 +66,3 @@ export function ContactSection() {
   return (<section id="contact"><div className="wrap two"><Reveal><Head eyebrow="Contact" title="Let’s talk" lead="Tell us what you need and our team will get back to you." /><p>✉ {c.email}<br />☎ {c.phone}<br />⌂ {c.address}</p></Reveal><Reveal delay={0.1}><ContactForm /></Reveal></div></section>);
 }
 
-export function Sustainability() {
-  return (<section className="dark sust" id="sustainability"><div className="sbg"><Img k="landscape" /><div className="shade2" /></div>
-    <div className="wrap" style={{ position: "relative" }}><Reveal><Head eyebrow="Sustainable mobility" title="From landscapes to charging" lead="Electric mobility is part of the move toward cleaner transport. This is where ScarfaceEV fits in." /></Reveal>
-      <ol className="chain">{sustainChain.map(([t, d], i) => <Reveal key={t} delay={i * 0.07}><li><b>{t}</b><span>{d}</span></li></Reveal>)}</ol></div></section>);
-}
