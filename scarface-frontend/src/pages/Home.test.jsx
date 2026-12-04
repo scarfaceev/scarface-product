@@ -7,7 +7,6 @@ vi.mock("../components/ChargerRange", () => ({ default: () => <section data-test
 vi.mock("../components/Sections", () => {
   const section = (name) => () => <section data-testid={name} />;
   return {
-    Features: section("features"),
     EndToEndServices: () => <section data-testid="end-to-end-services" id="end-to-end-services" />,
     Datasheet: () => null,
     FinalCTA: section("cta"),
@@ -26,7 +25,6 @@ describe("public home", () => {
     expect(Array.from(main.children).map((child) => child.dataset.testid)).toEqual([
       "hero",
       "charger-range",
-      "features",
       "end-to-end-services",
       "about",
       "cta",
@@ -37,11 +35,10 @@ describe("public home", () => {
     expect(screen.queryByLabelText("Login required")).toBeNull();
   });
 
-  it("places end-to-end services between features and About", () => {
+  it("places end-to-end services after the charger range", () => {
     render(<Home />);
     const sections = screen.getByRole("main").querySelectorAll(":scope > section");
-    expect(sections[2].dataset.testid).toBe("features");
-    expect(sections[3].id).toBe("end-to-end-services");
-    expect(sections[4].dataset.testid).toBe("about");
+    expect(sections[2].id).toBe("end-to-end-services");
+    expect(sections[3].dataset.testid).toBe("about");
   });
 });
