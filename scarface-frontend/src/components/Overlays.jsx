@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
 import ContactForm from "./ContactForm";
+import { brand } from "../data/brandData";
 
 export default function Overlays() {
-  const [modal, setModal] = useState(false), [policy, setPolicy] = useState(null), [top, setTop] = useState(false), [cookie, setCookie] = useState(false);
+  const [modal, setModal] = useState(false), [policy, setPolicy] = useState(null), [top, setTop] = useState(false), [cookie, setCookie] = useState(false), [inContact, setInContact] = useState(false);
   useEffect(() => {
     let c = null; try { c = localStorage.getItem("sev-cookie"); } catch {}
     if (!c) setCookie(true);
-    const s = () => setTop(window.scrollY > 600);
+    const contact = document.getElementById("contact");
+    const s = () => {
+      setTop(window.scrollY > 600);
+      if (contact) {
+        const contactEnd = contact.getBoundingClientRect().bottom + window.scrollY;
+        setInContact(window.scrollY >= contactEnd);
+      }
+    };
     const k = (e) => {
       if (e.key === "Escape") {
         setModal(false);
@@ -15,18 +23,27 @@ export default function Overlays() {
       }
     };
     const openPolicy = (e) => setPolicy(e.detail);
+    const openEnquiry = () => setModal(true);
     window.addEventListener("scroll", s, { passive: true }); window.addEventListener("keydown", k);
     window.addEventListener("scarface:open-policy", openPolicy);
+    window.addEventListener("scarface:open-enquiry", openEnquiry);
+    s();
+
     return () => {
       window.removeEventListener("scroll", s);
       window.removeEventListener("keydown", k);
       window.removeEventListener("scarface:open-policy", openPolicy);
+      window.removeEventListener("scarface:open-enquiry", openEnquiry);
     };
   }, []);
   const choose = (v) => { try { localStorage.setItem("sev-cookie", v); } catch {} setCookie(false); };
   return (<>
     <div id="fab">{top && <button id="top" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><ArrowUp size={20} /></button>}
-      <button className="btn" onClick={() => setModal(true)}>Enquire</button></div>
+      {inContact && <div className="floating-socials">
+        {brand.social.map((social) => <a key={social.label} className="enquire-social-link" href={social.href} aria-label={social.label} title={social.label}>
+          <img src={social.icon} alt="" />
+        </a>)}
+      </div>}</div>
     {modal && (<div id="modal" className="open" role="dialog" aria-modal="true" aria-label="Enquiry" onClick={(e) => e.target === e.currentTarget && setModal(false)}>
       <div className="box"><button className="x" aria-label="Close" onClick={() => setModal(false)}><X /></button><h3 style={{ marginBottom: 16 }}>Send an enquiry</h3><ContactForm /></div></div>)}
     {policy && (<div id="policy-modal" className="open" role="dialog" aria-modal="true" aria-label={policy === "privacy" ? "Privacy Policy" : "Terms & Conditions"} onClick={(e) => e.target === e.currentTarget && setPolicy(null)}>

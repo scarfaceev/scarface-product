@@ -39,7 +39,13 @@ export default function ChargerRange() {
   };
 
   return (
-    <section className="charger-range" id="gallery" aria-labelledby="charger-range-title">
+    <section
+      className="charger-range"
+      id="gallery"
+      aria-labelledby="charger-range-title"
+      tabIndex={0}
+      onKeyDown={handleControlsKeyDown}
+    >
       <div className="charger-range-inner">
         <p className="charger-range-brand">ScarfaceEV</p>
         <h2 className="charger-range-title" id="charger-range-title">EV Charger Product Range</h2>
@@ -67,7 +73,6 @@ export default function ChargerRange() {
           className="charger-range-controls"
           role="group"
           aria-label="Select charger power"
-          onKeyDown={handleControlsKeyDown}
         >
           <button
             type="button"
