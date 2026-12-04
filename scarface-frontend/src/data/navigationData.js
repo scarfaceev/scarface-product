@@ -1,6 +1,6 @@
 // img = key in imageAssets.js; spy = section ids that highlight this item while scrolling.
 export const nav = [
-  { label: "Home", img: "home", spy: ["home"], title: "Welcome to ScarfaceEV", desc: "Smarter charging for every journey.", cta: ["Learn more", "#features"], links: [["Home overview", "#home"]] },
+  { label: "Home", img: "home", spy: ["home"], title: "Welcome to ScarfaceEV", desc: "Smarter charging for every journey.", cta: ["Learn more", "#gallery"], links: [["Home overview", "#home"]] },
   { label: "Gallery", img: "gallery", spy: ["gallery"], title: "Product gallery", desc: "View charger photographs.", cta: ["Open gallery", "#gallery"], links: [["Product gallery", "#gallery"]] },
   { label: "About", img: "about", spy: ["about"], title: "About ScarfaceEV", desc: "Technology-driven and customer-focused.", cta: ["About ScarfaceEV", "#about"], links: [["About ScarfaceEV", "#about"]] },
   { label: "Contact", img: "contact", spy: ["contact", "cta"], title: "Talk to our team", desc: "Quotes, consultations and support.", cta: ["Request a quote", "#contact"], links: [["Contact information", "#contact"]] },

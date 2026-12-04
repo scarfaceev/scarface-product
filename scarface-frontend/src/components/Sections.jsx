@@ -2,10 +2,8 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Download } from "lucide-react";
 import { brand } from "../data/brandData";
 import { products } from "../data/productData";
-import { features } from "../data/featuresData";
 import { endToEndServices, blog } from "../data/contentData";
 import Img from "./Img";
-import Icon from "./Icon";
 import Reveal from "./Reveal";
 import ContactForm from "./ContactForm";
 import "../styles/about-contact.css";
@@ -16,11 +14,6 @@ export function Datasheet() {
   const p = products.find((x) => x.datasheet);
   if (!p) return null; // hidden until a real PDF path is supplied
   return (<section id="datasheet"><div className="wrap"><Head eyebrow="Datasheet" title={`${p.name} datasheet`} /><a className="btn" style={{ marginTop: 24 }} href={p.datasheet} download><Download size={18} /> Download PDF</a></div></section>);
-}
-
-export function Features() {
-  return (<section id="features"><div className="wrap"><Reveal><Head eyebrow="Features" title="Built around you" lead="Edit each card to describe only capabilities your product actually supports." /></Reveal>
-    <div className="grid">{features.map((f, i) => <Reveal key={f.title} delay={i * 0.05}><div className="card"><div className="ic"><Icon name={f.icon} /></div><h3>{f.title}</h3><p>{f.text}</p></div></Reveal>)}</div></div></section>);
 }
 
 export function EndToEndServices() {
