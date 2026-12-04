@@ -49,7 +49,6 @@ describe("charger range carousel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next charger" }));
     expect(screen.getByRole("img", { name: "ScarfaceEV 80 kW DC fast charger" })).toBeTruthy();
   });
-
   it("navigates with arrow keys when the charger section or its controls are focused", () => {
     render(<ChargerRange />);
     const section = screen.getByRole("region", { name: "EV Charger Product Range" });
