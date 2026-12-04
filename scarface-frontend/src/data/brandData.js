@@ -7,7 +7,7 @@ export const brand = {
   name: "ScarfaceEV", tagline: "Build In Silence. Driven By Power",
   about: "Scarface EV Solutions is a Hyderabad-based EV charging solutions company providing reliable and innovative charging systems for residential, commercial, and public infrastructure. Our solutions include AC chargers, DC fast chargers, and home charging systems, driving smarter mobility and a sustainable future.",
   logo: { light: logoLight, onDark: null, alt: "ScarfaceEV Solutions logo" },
-  contact: { email: " email – Info@scarfaceev.com ", phone: " phone – 8790009063 ", address: " address – Warangal Highway, Medchal Malkajgiri,Hyderabad - 500088 " },
+  contact: { email: " email – Info@scarfaceev.com ", phone: " phone – 8790009063 ", address: "Plot No.: 198, Maktha, Korremula Road, Ghatkesar, Medchal-Malkajgiri, 500088" },
   social: [
     { label: "Instagram", href: "#", icon: instagramIcon },
     { label: "LinkedIn", href: "#", icon: linkedinIcon },

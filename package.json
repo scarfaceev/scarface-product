@@ -5,5 +5,8 @@
     "dev": "npm --prefix scarface-frontend run dev -- --host 127.0.0.1",
     "build": "npm --prefix scarface-frontend run build",
     "preview": "npm --prefix scarface-frontend run preview"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

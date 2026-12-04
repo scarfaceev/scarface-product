@@ -20,12 +20,12 @@ describe("end-to-end services carousel", () => {
       "We prepare the ground, build required bases, trench cable routes, and finish the area for safe access."
     ];
     const imageDescriptions = [
-      "Technician reviewing a tablet at a charging facility.",
-      "Installer reviewing charger options on a tablet beside EV chargers.",
-      "Installation plans and a tablet displaying technical drawings.",
-      "Technician connecting an electric vehicle charger.",
-      "Electric vehicle charger under a covered canopy.",
-      "Reinforced foundation prepared for an EV charging installation."
+      "ScarfaceEV technician reviewing site plans with workers at an installation site.",
+      "ScarfaceEV representative discussing charging options with customers beside EV chargers.",
+      "ScarfaceEV technician completing installation documents at a desk.",
+      "Technician wiring an open ScarfaceEV fast charger during installation.",
+      "ScarfaceEV fast charger installed under a covered charging canopy.",
+      "Workers preparing the ground and building a charging canopy at an installation site."
     ];
 
     descriptions.forEach((description, index) => {
@@ -43,7 +43,7 @@ describe("end-to-end services carousel", () => {
 
     expect(screen.getByRole("heading", { name: "01. Site Inspection" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "02. Suitable Charger Suggestions" })).toBeNull();
-    expect(screen.getByRole("img", { name: "Technician reviewing a tablet at a charging facility." })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "ScarfaceEV technician reviewing site plans with workers at an installation site." })).toBeTruthy();
 
     fireEvent.pointerDown(viewport, { pointerId: 1, pointerType: "touch", isPrimary: true, button: 0, clientX: 240 });
     fireEvent.pointerUp(viewport, { pointerId: 1, pointerType: "touch", isPrimary: true, button: 0, clientX: 80 });
@@ -63,5 +63,23 @@ describe("end-to-end services carousel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Previous service" }));
     expect(screen.getByRole("heading", { name: "06. Civil Works" })).toBeTruthy();
+  });
+
+  it("navigates with arrow keys when the carousel or its controls are focused", () => {
+    render(<EndToEndServices />);
+    const carousel = screen.getByRole("region", { name: "End-to-end services" });
+    const viewport = carousel.querySelector(".e2e-viewport");
+    const nextButton = screen.getByRole("button", { name: "Next service" });
+
+    viewport.focus();
+    fireEvent.keyDown(viewport, { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: "02. Suitable Charger Suggestions" })).toBeTruthy();
+
+    nextButton.focus();
+    fireEvent.keyDown(nextButton, { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: "03. Documentation" })).toBeTruthy();
+
+    fireEvent.keyDown(nextButton, { key: "ArrowLeft" });
+    expect(screen.getByRole("heading", { name: "02. Suitable Charger Suggestions" })).toBeTruthy();
   });
 });

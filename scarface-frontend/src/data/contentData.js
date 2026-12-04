@@ -1,10 +1,10 @@
 
-import siteInspectionPhoto from "../assets/images/end-to-end/site-inspection.jpg";
-import chargerSuggestionsPhoto from "../assets/images/end-to-end/charger-suggestions.jpg";
-import documentationPhoto from "../assets/images/end-to-end/documentation.jpg";
-import electricalInstallationPhoto from "../assets/images/end-to-end/electrical-installation.jpg";
-import canopyDesignPhoto from "../assets/images/end-to-end/canopy-design.jpg";
-import civilWorksPhoto from "../assets/images/end-to-end/civil-works.jpg";
+import siteInspectionPhoto from "../assets/images/end-to-end/site-inspection.png";
+import chargerSuggestionsPhoto from "../assets/images/end-to-end/charger-suggestions.png";
+import documentationPhoto from "../assets/images/end-to-end/documentation.png";
+import electricalInstallationPhoto from "../assets/images/end-to-end/electrical-installation.png";
+import canopyDesignPhoto from "../assets/images/end-to-end/canopy-design.png";
+import civilWorksPhoto from "../assets/images/end-to-end/civil-works.png";
 
 export const appScreens = [
   ["Charging status", "Follow a session at a glance.", "68%", "Charging now", "Time left: —"],
@@ -21,12 +21,12 @@ export const blog = [
 ];
 
 export const endToEndServices = [
-  { title: "Site Inspection", description: "We check parking space, vehicle access, power supply and cable routes to plan your installation.", image: siteInspectionPhoto, imageAlt: "Technician reviewing a tablet at a charging facility." },
-  { title: "Suitable Charger Suggestions", description: "We match your vehicle, daily driving needs, power supply and preferred speed to a suitable charger.", image: chargerSuggestionsPhoto, imageAlt: "Installer reviewing charger options on a tablet beside EV chargers." },
-  { title: "Documentation", description: "We document survey findings, confirm installation details, and coordinate required plans and approvals.", image: documentationPhoto, imageAlt: "Installation plans and a tablet displaying technical drawings." },
-  { title: "Electrical Installation and Connection", description: "We plan charger placement and cabling, install and connect equipment, then test it before handover.", image: electricalInstallationPhoto, imageAlt: "Technician connecting an electric vehicle charger." },
-  { title: "Canopy Design", description: "We design your canopy around parking, vehicle clearance and charger access, complementing your property.", image: canopyDesignPhoto, imageAlt: "Electric vehicle charger under a covered canopy." },
-  { title: "Civil Works", description: "We prepare the ground, build required bases, trench cable routes, and finish the area for safe access.", image: civilWorksPhoto, imageAlt: "Reinforced foundation prepared for an EV charging installation." }
+  { title: "Site Inspection", description: "We check parking space, vehicle access, power supply and cable routes to plan your installation.", image: siteInspectionPhoto, imageAlt: "ScarfaceEV technician reviewing site plans with workers at an installation site." },
+  { title: "Suitable Charger Suggestions", description: "We match your vehicle, daily driving needs, power supply and preferred speed to a suitable charger.", image: chargerSuggestionsPhoto, imageAlt: "ScarfaceEV representative discussing charging options with customers beside EV chargers." },
+  { title: "Documentation", description: "We document survey findings, confirm installation details, and coordinate required plans and approvals.", image: documentationPhoto, imageAlt: "ScarfaceEV technician completing installation documents at a desk." },
+  { title: "Electrical Installation and Connection", description: "We plan charger placement and cabling, install and connect equipment, then test it before handover.", image: electricalInstallationPhoto, imageAlt: "Technician wiring an open ScarfaceEV fast charger during installation." },
+  { title: "Canopy Design", description: "We design your canopy around parking, vehicle clearance and charger access, complementing your property.", image: canopyDesignPhoto, imageAlt: "ScarfaceEV fast charger installed under a covered charging canopy." },
+  { title: "Civil Works", description: "We prepare the ground, build required bases, trench cable routes, and finish the area for safe access.", image: civilWorksPhoto, imageAlt: "Workers preparing the ground and building a charging canopy at an installation site." }
 ];
 
 export const footerLinks = {
