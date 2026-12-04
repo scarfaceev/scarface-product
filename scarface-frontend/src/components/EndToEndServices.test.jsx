@@ -20,12 +20,12 @@ describe("end-to-end services carousel", () => {
       "We prepare the ground, build required bases, trench cable routes, and finish the area for safe access."
     ];
     const imageDescriptions = [
-      "ScarfaceEV technician reviewing site plans with workers at an installation site.",
-      "ScarfaceEV representative discussing charging options with customers beside EV chargers.",
-      "ScarfaceEV technician completing installation documents at a desk.",
-      "Technician wiring an open ScarfaceEV fast charger during installation.",
-      "ScarfaceEV fast charger installed under a covered charging canopy.",
-      "Workers preparing the ground and building a charging canopy at an installation site."
+      "Technician reviewing a tablet at a charging facility.",
+      "Installer reviewing charger options on a tablet beside EV chargers.",
+      "Installation plans and a tablet displaying technical drawings.",
+      "Technician connecting an electric vehicle charger.",
+      "Electric vehicle charger under a covered canopy.",
+      "Reinforced foundation prepared for an EV charging installation."
     ];
 
     descriptions.forEach((description, index) => {
@@ -43,7 +43,7 @@ describe("end-to-end services carousel", () => {
 
     expect(screen.getByRole("heading", { name: "01. Site Inspection" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "02. Suitable Charger Suggestions" })).toBeNull();
-    expect(screen.getByRole("img", { name: "ScarfaceEV technician reviewing site plans with workers at an installation site." })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Technician reviewing a tablet at a charging facility." })).toBeTruthy();
 
     fireEvent.pointerDown(viewport, { pointerId: 1, pointerType: "touch", isPrimary: true, button: 0, clientX: 240 });
     fireEvent.pointerUp(viewport, { pointerId: 1, pointerType: "touch", isPrimary: true, button: 0, clientX: 80 });
