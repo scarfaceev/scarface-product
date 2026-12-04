@@ -64,4 +64,21 @@ describe("end-to-end services carousel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous service" }));
     expect(screen.getByRole("heading", { name: "06. Civil Works" })).toBeTruthy();
   });
+  it("navigates with arrow keys when the carousel or its controls are focused", () => {
+    render(<EndToEndServices />);
+    const carousel = screen.getByRole("region", { name: "End-to-end services" });
+    const viewport = carousel.querySelector(".e2e-viewport");
+    const nextButton = screen.getByRole("button", { name: "Next service" });
+
+    viewport.focus();
+    fireEvent.keyDown(viewport, { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: "02. Suitable Charger Suggestions" })).toBeTruthy();
+
+    nextButton.focus();
+    fireEvent.keyDown(nextButton, { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: "03. Documentation" })).toBeTruthy();
+
+    fireEvent.keyDown(nextButton, { key: "ArrowLeft" });
+    expect(screen.getByRole("heading", { name: "02. Suitable Charger Suggestions" })).toBeTruthy();
+  });
 });

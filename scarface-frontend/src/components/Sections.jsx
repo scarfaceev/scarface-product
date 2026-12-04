@@ -60,11 +60,11 @@ export function EndToEndServices() {
           role="region"
           aria-roledescription="carousel"
           aria-label="End-to-end services"
+          onKeyDown={handleKeyDown}
         >
           <div
             className="e2e-viewport"
             tabIndex={0}
-            onKeyDown={handleKeyDown}
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerCancel}
@@ -79,7 +79,9 @@ export function EndToEndServices() {
                   aria-label={`${index + 1} of ${endToEndServices.length}`}
                 >
                   <div className="e2e-card">
-                    <img className="e2e-photo" src={service.image} alt={service.imageAlt} draggable="false" />
+                    <div className="e2e-photo-frame" style={{ backgroundImage: `url("${service.image}")` }}>
+                      <img className="e2e-photo" src={service.image} alt={service.imageAlt} draggable="false" />
+                    </div>
                     <div className="e2e-copy">
                       <h3>{String(index + 1).padStart(2, "0")}. {service.title}</h3>
                       <p>{service.description}</p>

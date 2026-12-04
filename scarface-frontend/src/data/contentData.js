@@ -1,10 +1,10 @@
 
-import siteInspectionPhoto from "../assets/images/end-to-end/site-inspection.jpg";
-import chargerSuggestionsPhoto from "../assets/images/end-to-end/charger-suggestions.jpg";
-import documentationPhoto from "../assets/images/end-to-end/documentation.jpg";
-import electricalInstallationPhoto from "../assets/images/end-to-end/electrical-installation.jpg";
-import canopyDesignPhoto from "../assets/images/end-to-end/canopy-design.jpg";
-import civilWorksPhoto from "../assets/images/end-to-end/civil-works.jpg";
+import siteInspectionPhoto from "../assets/images/end-to-end/site-inspection.png";
+import chargerSuggestionsPhoto from "../assets/images/end-to-end/charger-suggestions.png";
+import documentationPhoto from "../assets/images/end-to-end/documentation.png";
+import electricalInstallationPhoto from "../assets/images/end-to-end/electrical-installation.png";
+import canopyDesignPhoto from "../assets/images/end-to-end/canopy-design.png";
+import civilWorksPhoto from "../assets/images/end-to-end/civil-works.png";
 
 export const appScreens = [
   ["Charging status", "Follow a session at a glance.", "68%", "Charging now", "Time left: —"],
